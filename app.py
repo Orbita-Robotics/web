@@ -445,7 +445,7 @@ def resources_page():
         return redirect(url_for('route_login'))
     return render_template('resources.html')
 
-@app.route('/api/projects/<project_id>/papers', methods=['GET', 'POST', 'PUT'])
+@app.route('/api/projects/<project_id>/papers', methods=['GET', 'POST', 'PUT', 'DELETE'])
 def manage_papers(project_id):
     """Fetch all articles for a project, create a new one, or update an existing one."""
     if request.method == 'GET':
@@ -508,6 +508,20 @@ def manage_papers(project_id):
             return jsonify(res.data[0]), 200
         except Exception as e:
             print("Error updating paper:", e)
+            return jsonify({"error": str(e)}), 500
+
+    if request.method == 'DELETE':
+        if 'user_id' not in session:
+            return jsonify({"error": "Unauthorized"}), 401
+        try:
+            data = request.json
+            title = data.get('title')
+            if not title:
+                return jsonify({"error": "title required to identify the paper"}), 400
+            supabase.table('Paper_information').delete().eq('project_id', project_id).eq('title', title).execute()
+            return jsonify({"message": "Paper deleted"}), 200
+        except Exception as e:
+            print("Error deleting paper:", e)
             return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':

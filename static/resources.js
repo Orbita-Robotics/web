@@ -90,6 +90,21 @@
       editRelation:      $("editRelation"),
       editGeneralities:  $("editGeneralities"),
       editExamples:      $("editExamples"),
+
+      /* delete confirmation modal */
+      deleteArticleBtn:   $("deleteArticleBtn"),
+      deleteConfirmModal: $("deleteConfirmModal"),
+      deleteConfirmTitle: $("deleteConfirmTitle"),
+      cancelDeleteBtn:    $("cancelDeleteBtn"),
+      confirmDeleteBtn:   $("confirmDeleteBtn"),
+      closeDeleteConfirm: $("closeDeleteConfirm"),
+
+      /* tree controls */
+      treeControls: $("treeControls"),
+      treeHint:     $("treeHint"),
+      zoomInBtn:    $("zoomInBtn"),
+      zoomOutBtn:   $("zoomOutBtn"),
+      resetViewBtn: $("resetViewBtn"),
     };
 
     if (!el.projectSelector) return; // not on resources page
@@ -130,8 +145,30 @@
     el.closeEditArticle?.addEventListener("click",  () => closeModal(el.editModal));
     el.closeEditArticle2?.addEventListener("click", () => closeModal(el.editModal));
 
+    /* Delete paper flow */
+    el.deleteArticleBtn?.addEventListener("click", () => {
+      if (currentPaper) {
+        setText(el.deleteConfirmTitle, `"${currentPaper.title}"`);
+        openModal(el.deleteConfirmModal);
+      }
+    });
+    el.closeDeleteConfirm?.addEventListener("click", () => closeModal(el.deleteConfirmModal));
+    el.cancelDeleteBtn?.addEventListener("click",    () => closeModal(el.deleteConfirmModal));
+    el.confirmDeleteBtn?.addEventListener("click",   () => {
+      if (currentPaper) {
+        closeModal(el.deleteConfirmModal);
+        closeModal(el.articleModal);
+        deletePaper(currentPaper);
+      }
+    });
+
+    /* Zoom controls */
+    el.zoomInBtn?.addEventListener("click",   () => zoomChart(-150));
+    el.zoomOutBtn?.addEventListener("click",  () => zoomChart(150));
+    el.resetViewBtn?.addEventListener("click", resetChartView);
+
     /* Close on overlay click */
-    [el.articleModal, el.selectModal, el.addModal, el.editModal].forEach(m => {
+    [el.articleModal, el.selectModal, el.addModal, el.editModal, el.deleteConfirmModal].forEach(m => {
       m?.addEventListener("click", e => { if (e.target === m) closeModal(m); });
     });
 
@@ -298,23 +335,24 @@
             if (!papers.length) return `{idx|${idx}}`;
 
             if (papers.length === 1) {
-              return `{idx|${idx}}  {t|${clip(papers[0].title, 26)}}`;
+              return `{idx|${idx}}  {t|${clip(papers[0].title, 30)}}`;
             }
 
-            return `{idx|${idx}}  {badge| ${papers.length} papers }`;
+            /* Multiple papers — stack titles vertically */
+            const lines = papers.slice(0, 5)
+              .map(p => `{t|· ${clip(p.title, 32)}}`)
+              .join("\n");
+            const extra = papers.length > 5
+              ? `\n{more|…+${papers.length - 5} more}`
+              : "";
+            return `{midx|${idx}}\n${lines}${extra}`;
           },
           rich: {
-            root:  { color: "#0ea5e9", fontWeight: "bold", fontSize: 15 },
-            idx:   { color: "#0ea5e9", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
-            t:     { color: "#1e293b", fontSize: 12, fontFamily: "'Plus Jakarta Sans', sans-serif" },
-            badge: {
-              color: "#fff",
-              fontSize: 10,
-              fontWeight: "bold",
-              backgroundColor: "#7c3aed",
-              borderRadius: 4,
-              padding: [2, 8, 2, 8]
-            }
+            root: { color: "#0ea5e9", fontWeight: "bold", fontSize: 15 },
+            idx:  { color: "#0ea5e9", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            midx: { color: "#7c3aed", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            t:    { color: "#1e293b", fontSize: 12, fontFamily: "'Plus Jakarta Sans', sans-serif", lineHeight: 20 },
+            more: { color: "#94a3b8", fontSize: 11, fontStyle: "italic" }
           }
         },
 
@@ -338,6 +376,8 @@
       chart.resize();
       attachChartClick();
       attachResize();
+      show(el.treeControls, true);
+      show(el.treeHint, true);
     });
   }
 
@@ -555,7 +595,7 @@
       await loadPapers(currentProjectId);
     } catch (err) {
       console.error("[Resources] save paper:", err);
-      alert("Failed to save: " + err.message);
+      alert(schemaMsg(err.message, "save"));
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -632,7 +672,7 @@
       await loadPapers(currentProjectId);
     } catch (err) {
       console.error("[Resources] edit paper:", err);
-      alert("Failed to save changes: " + err.message);
+      alert(schemaMsg(err.message, "save"));
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -645,7 +685,7 @@
   /* ────────────────────────────────────────────────────────────
      MODAL UTILITIES
   ──────────────────────────────────────────────────────────── */
-  const allModals = () => [el.articleModal, el.selectModal, el.addModal, el.editModal];
+  const allModals = () => [el.articleModal, el.selectModal, el.addModal, el.editModal, el.deleteConfirmModal];
 
   function openModal(modal) {
     if (!modal) return;
@@ -771,8 +811,58 @@
       .replace(/"/g, "&quot;");
   }
 
+  /* ────────────────────────────────────────────────────────────
+     DELETE PAPER
+  ──────────────────────────────────────────────────────────── */
+  async function deletePaper(paper) {
+    try {
+      const res = await fetch(`/api/projects/${encodeURIComponent(currentProjectId)}/papers`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ title: paper.title })
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      await loadPapers(currentProjectId);
+    } catch (err) {
+      console.error("[Resources] delete paper:", err);
+      alert("Failed to delete: " + err.message);
+    }
+  }
+
+  /* ────────────────────────────────────────────────────────────
+     ZOOM CONTROLS
+  ──────────────────────────────────────────────────────────── */
+  function zoomChart(deltaY) {
+    if (!chart || !el.treeCanvas) return;
+    const rect = el.treeCanvas.getBoundingClientRect();
+    el.treeCanvas.dispatchEvent(new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      deltaY,
+      clientX: rect.left + rect.width  / 2,
+      clientY: rect.top  + rect.height / 2
+    }));
+  }
+
+  function resetChartView() {
+    if (chart) chart.dispatchAction({ type: "restore" });
+  }
+
+  /* ── Schema error helper ── */
+  function schemaMsg(msg, action) {
+    if (String(msg).includes("double precision") || String(msg).includes("22P02")) {
+      return `Cannot ${action}: the 'index' column in your database is typed as a number and cannot store hierarchical indices like "1.1.1".\n\nFix it by running this SQL in your Supabase SQL Editor:\n\nALTER TABLE "Paper_information" ALTER COLUMN "index" TYPE TEXT;`;
+    }
+    return `Failed to ${action}: ` + msg;
+  }
+
   function showPlaceholder(msg) {
     if (el.treeCanvas) el.treeCanvas.style.display = "none";
+    show(el.treeControls, false);
+    show(el.treeHint, false);
     if (el.treePlaceholder) {
       el.treePlaceholder.style.display = "block";
       const p = el.treePlaceholder.querySelector("p");
