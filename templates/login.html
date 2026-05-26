@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Log in to Orbita: The centralized Humanoid Technology Hub at Tec de Monterrey." />
+  <title>Orbita — Login</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+  
+  <link rel="stylesheet" href="/static/login.css" />
+</head>
+<body>
+
+  <main class="login-layout">
+    
+    <section class="login-visuals" aria-labelledby="brand-headline">
+      
+      <header class="login-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/>
+          </svg>
+        </div>
+        <span class="brand-name">orbit<span>a</span></span>
+      </header>
+
+      <h2 id="brand-headline" class="login-headline">
+        Humanoid<br/><em>Technology Hub</em>
+      </h2>
+      <p class="login-tagline">
+        A centralized platform where engineering, robotics, and AI meet to build the next generation of humanoid systems.
+      </p>
+
+      <figure class="orbit-wrap" aria-hidden="true">
+        <div class="orbit-scene">
+          <div class="o-ring o-ring-1"></div>
+          <div class="o-ring o-ring-2"></div>
+          <div class="o-ring o-ring-3"></div>
+          <div class="o-ring o-ring-4"></div>
+
+          <div class="o-center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/>
+            </svg>
+          </div>
+
+          <div class="o-carrier o-c1"><div class="o-planet o-p1"></div></div>
+          <div class="o-carrier o-c2"><div class="o-planet o-p2"></div></div>
+          <div class="o-carrier o-c3"><div class="o-planet o-p3"></div></div>
+          <div class="o-carrier o-c3b"><div class="o-planet o-p3b"></div></div>
+          <div class="o-carrier o-c4"><div class="o-planet o-p4"></div></div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="login-panel">
+      
+      <header class="tec-header">
+        <div class="tec-logo-circle" aria-hidden="true">TEC</div>
+        <div class="tec-info">
+          <strong>Tecnológico de Monterrey</strong>
+          <span>Centro de Innovación y Diseño</span>
+        </div>
+      </header>
+
+      <h1 class="login-title">Log in to your<br/>Orbita account</h1>
+      <p class="login-subtitle">Use your institutional credentials to continue.</p>
+
+      <form id="loginForm" novalidate>
+        <fieldset class="form-group">
+          <label for="username" class="form-label">Username</label>
+          <input id="username" name="username" class="form-input" type="text" placeholder="a12345678" required />
+        </fieldset>
+
+        <fieldset class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <input id="password" name="password" class="form-input" type="password" placeholder="••••••••••" required />
+        </fieldset>
+        
+        <div class="form-row">
+          <a href="#" class="form-link">Forgot Password?</a>
+          <a href="/signup" class="form-link">Sign Up</a>
+        </div>
+
+        <button type="submit" class="login-btn">
+          Log In
+        </button>
+      </form>
+
+      <footer class="signup-row">
+        Don't have an account? <a href="/signup">Request access</a>
+      </footer>
+
+    </section>
+
+  </main>
+
+  <script src="/static/main.js"></script>
+</body>
+</html>

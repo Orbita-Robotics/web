@@ -1,0 +1,750 @@
+/* ════════════════════════════════
+   GLOBAL VARIABLES & RESETS
+════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --navy:       #002855;
+  --navy-mid:   #004B8D;
+  --blue-light: #e8f0fb;
+  --teal:       #1a9e8f;
+  --teal-light: #e3f5f3;
+  --orange:     #e8860a;
+  --red:        #c94030;
+  --green:      #2e8b57;
+  --green-light:#e6f5ed;
+  --bg:         #f2f4f7;
+  --surface:    #ffffff;
+  --border:     #dde3ec;
+  --text-1:     #0f1f38;
+  --text-2:     #4a5c78;
+  --text-3:     #8fa0bc;
+  --radius:     12px;
+  --shadow:     0 2px 8px rgba(0, 40, 85, 0.04), 0 8px 24px rgba(0, 40, 85, 0.04);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+}
+
+ul { list-style: none; }
+a { text-decoration: none; }
+
+/* ════════════════════════════════
+   TOP NAVIGATION
+════════════════════════════════ */
+.top-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  padding: 0 32px;
+  height: 72px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand-name {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+  letter-spacing: -0.5px;
+}
+.brand-name span { color: var(--teal); font-weight: 400; }
+
+.divider {
+  width: 1px; height: 24px;
+  background: var(--border);
+}
+
+.tec-info {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.2;
+}
+.tec-info strong { color: var(--navy); display: block; font-size: 14px; }
+
+.main-nav ul {
+  display: flex;
+  gap: 8px;
+}
+
+.main-nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.main-nav a:hover { background: var(--bg); color: var(--navy); }
+.main-nav a.active { background: var(--blue-light); color: var(--navy-mid); }
+.main-nav .icon { font-size: 16px; }
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.icon-btn {
+  background: none; border: none;
+  font-size: 20px; cursor: pointer;
+  padding: 8px; border-radius: 50%;
+  transition: background 0.2s;
+}
+.icon-btn:hover { background: var(--bg); }
+
+.user-profile .avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--navy-mid);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+}
+
+/* ════════════════════════════════
+   DASHBOARD GRID LAYOUT
+════════════════════════════════ */
+.dashboard-layout {
+  display: grid;
+  /* 3 Columns: Left Sidebar (280px), Center (Fluid), Right Sidebar (320px) */
+  grid-template-columns: 280px 1fr 320px;
+  gap: 24px;
+  padding: 32px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* ════════════════════════════════
+   SHARED CARD STYLES
+════════════════════════════════ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 24px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.card-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.card-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 20px 0;
+}
+
+/* ════════════════════════════════
+   LEFT SIDEBAR (To-Do List)
+════════════════════════════════ */
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.todo-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color 0.2s;
+}
+
+.todo-item:hover { border-color: var(--navy-mid); }
+
+.todo-item input[type="checkbox"] {
+  margin-top: 4px;
+  width: 16px; height: 16px;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.todo-item label { cursor: pointer; flex: 1; }
+.task-title { display: block; font-size: 14px; font-weight: 600; color: var(--navy); line-height: 1.3;}
+.task-meta { display: block; font-size: 12px; color: var(--text-3); margin-top: 6px; font-weight: 500;}
+
+.add-task-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px dashed var(--text-3);
+  color: var(--text-2);
+  border-radius: var(--radius-sm);
+  font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: all 0.2s;
+}
+.add-task-btn:hover { border-color: var(--navy-mid); color: var(--navy-mid); background: var(--blue-light); }
+
+/* ════════════════════════════════
+   CENTER COLUMN (Gantt Chart)
+════════════════════════════════ */
+.visualizer-card {
+  height: calc(100% - 24px);
+  display: flex; flex-direction: column;
+}
+
+/* Ensure the chart canvas wraps tightly around rows */
+.gantt-container {
+  display: flex;
+  flex-direction: column;
+  height: auto;           /* Adapts dynamically to child rows */
+  max-height: 450px;      /* Prevents infinite expansion (adds a safe scroll bar if you have 15+ tasks) */
+  overflow-y: auto;       /* Scroll bar triggers only when exceeding max-height */
+  padding-bottom: 8px;    /* Clean spacing padding */
+}
+
+.gantt-row {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  min-width: 500px; /* Forces scrolling if container is too small */
+}
+.gantt-row:last-child { border-bottom: none; }
+
+.gantt-task {
+  width: 150px;
+  padding: 16px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex; align-items: center;
+}
+
+.gantt-timeline {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: var(--bg);
+  padding: 8px;
+  gap: 6px;
+}
+
+/* Specific styling for the header row */
+.gantt-head { background: var(--surface); }
+.gantt-head .gantt-task { font-weight: 700; color: var(--text-2); text-transform: uppercase; font-size: 11px;}
+.gantt-head .gantt-timeline { background: var(--surface); padding: 0; gap: 0; }
+.gantt-month {
+  text-align: center;
+  padding: 12px 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+  border-right: 1px solid var(--border);
+  text-transform: uppercase;
+}
+.gantt-month:last-child { border-right: none; }
+
+.gantt-bar {
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* ════════════════════════════════
+   RIGHT SIDEBAR (Project Stats Ring)
+════════════════════════════════ */
+.completion-overview {
+  display: flex; justify-content: center;
+  margin-bottom: 32px;
+}
+
+.progress-circle {
+  width: 140px; height: 140px;
+  position: relative;
+}
+
+.progress-circle svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+
+.percentage-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.percentage-text strong { display: block; font-size: 32px; font-weight: 800; color: var(--navy); line-height: 1; }
+.percentage-text span { font-size: 11px; color: var(--text-2); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;}
+
+/* Linear Stat bars directly underneath */
+.stat-row { margin-bottom: 16px; }
+.stat-label {
+  display: flex; justify-content: space-between;
+  font-size: 13px; margin-bottom: 8px;
+}
+.stat-label span { color: var(--text-2); font-weight: 500; }
+.stat-label strong { color: var(--navy); font-weight: 700; }
+
+.progress-bar {
+  height: 8px; background: var(--bg);
+  border-radius: 4px; overflow: hidden;
+}
+.progress-bar .fill { height: 100%; border-radius: 4px; }
+
+.activity-timeline {
+  position: relative;
+  padding-left: 20px;
+  border-left: 2px solid var(--border);
+  margin-left: 10px;
+}
+
+.activity-timeline li {
+  position: relative;
+  margin-bottom: 20px;
+}
+.activity-timeline li:last-child { margin-bottom: 0; }
+
+.timeline-dot {
+  position: absolute;
+  left: -27px; top: 2px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+
+.timeline-content strong {
+  display: block; font-size: 14px; color: var(--navy); margin-bottom: 2px;
+}
+.timeline-content span {
+  font-size: 12px; color: var(--text-3);
+}
+
+/* ════════════════════════════════
+   RESPONSIVE DESIGN
+════════════════════════════════ */
+/* Tablets / Smaller Desktop */
+@media screen and (max-width: 1200px) {
+  .dashboard-layout {
+    grid-template-columns: 280px 1fr; /* Right sidebar drops to bottom */
+  }
+  .right-sidebar {
+    grid-column: 1 / -1; /* Spans full width at the bottom */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+}
+
+/* Mobile Devices */
+@media screen and (max-width: 850px) {
+  .top-navbar {
+    padding: 0 16px;
+    flex-wrap: wrap; /* Allows nav to wrap if needed */
+  }
+  
+  .main-nav {
+    order: 3; /* Pushes nav below header on mobile */
+    width: 100%;
+    margin-top: 10px;
+    overflow-x: auto; /* Scrollable nav on small screens */
+    padding-bottom: 10px;
+  }
+  
+  .dashboard-layout {
+    grid-template-columns: 1fr; /* Everything stacks in 1 column */
+    padding: 16px;
+  }
+  
+  .right-sidebar {
+    grid-template-columns: 1fr; /* Stats & Activity stack */
+  }
+  
+  .callout { display: none; } /* Hide complex visualizer callouts on mobile to save space */
+}
+
+/* ════════════════════════════════
+   CUSTOM MODAL POPUP STYLES
+════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(15, 31, 56, 0.4); /* Subtle navy shade overlay */
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Toggle Class when active */
+.modal-overlay.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  background: var(--surface);
+  width: 100%;
+  max-width: 460px;
+  border-radius: calc(var(--radius-sm) * 1.5);
+  box-shadow: 0 12px 32px rgba(15, 31, 56, 0.15);
+  overflow: hidden;
+  transform: translateY(15px);
+  transition: transform 0.2s ease-in-out;
+  border-radius: 20px;
+}
+
+.modal-overlay.is-active .modal-card {
+  transform: translateY(0);
+}
+
+.modal-header {
+  background: var(--navy);
+  padding: 24px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.modal-title-group h3 {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.modal-title-group p {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+}
+
+.modal-close-x {
+  background: none; border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 24px; cursor: pointer;
+  line-height: 1; transition: color 0.1s;
+}
+.modal-close-x:hover { color: #fff; }
+
+.modal-body {
+  padding: 24px;
+}
+
+.modal-footer {
+  padding: 16px 24px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Form inputs & buttons sizing overrides */
+.modal-body .form-group {
+  border: none;
+  margin-bottom: 18px;
+}
+.modal-body .form-group:last-child { margin-bottom: 0; }
+
+.modal-btn-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  padding: 0 16px; height: 40px;
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  border-radius: var(--radius-sm); cursor: pointer;
+  transition: all 0.15s;
+}
+.modal-btn-cancel:hover {
+  background: #fff; color: var(--text-1); border-color: var(--text-3);
+}
+
+.modal-btn-submit {
+  background: var(--teal);
+  border: none; color: #fff;
+  padding: 0 20px; height: 40px;
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  border-radius: var(--radius-sm); cursor: pointer;
+  transition: opacity 0.15s;
+}
+.modal-btn-submit:hover { opacity: 0.9; }
+
+/* ========================================================================
+   ORBITA CALENDAR & VENN COMPONENT STYLES
+   ======================================================================== */
+
+.dashboard-row-split {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.calendar-card, .venn-card {
+  flex: 1;
+  min-height: 330px;
+  display: flex;
+  flex-direction: column;
+}
+
+.no-padding {
+  padding: 0 !important;
+  overflow: hidden;
+  flex: 1;
+}
+
+.center-content-venn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: 1;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  padding: 20px;
+}
+
+/* ─── Venn Architecture Rules ─── */
+.venn-container {
+  position: relative;
+  width: 260px;
+  height: 180px;
+  margin: auto;
+}
+
+.venn-circle {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 0.2s ease-in-out;
+  mix-blend-mode: multiply; 
+}
+
+.circle-left {
+  background: rgba(0, 75, 141, 0.75); /* --navy-mid transparency tint */
+  color: #ffffff;
+  top: 15px;
+  left: 5px;
+}
+.circle-left .venn-label { padding-right: 30px; }
+
+.circle-right {
+  background: rgba(26, 158, 143, 0.75); /* --teal transparency tint */
+  color: #ffffff;
+  top: 15px;
+  right: 5px;
+}
+.circle-right .venn-label { padding-left: 30px; }
+
+.venn-intersection-label {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--navy);
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 10px rgba(0, 40, 85, 0.15);
+  z-index: 10;
+}
+
+.venn-container:hover .circle-left { transform: translateX(-6px); }
+.venn-container:hover .circle-right { transform: translateX(6px); }
+
+/* Responsive break behavior for smaller display panels */
+@media screen and (max-width: 1150px) {
+  .dashboard-row-split {
+    flex-direction: column;
+  }
+}
+
+/* ========================================================================
+   DYNAMIC GANTT ENGINE & ADMINISTRATIVE PANEL STYLES
+   ======================================================================== */
+
+#ganttTaskRows .gantt-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+#ganttTaskRows .gantt-row:hover {
+  background: var(--blue-light);
+}
+
+.gantt-manager-console {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+}
+
+.gantt-manager-console h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.gantt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gantt-form .form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gantt-form .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 2;
+  min-width: 150px;
+}
+
+.gantt-form .input-group.sizing-sm { flex: 0.6; min-width: 70px; }
+.gantt-form .input-group.sizing-md { flex: 1.2; min-width: 110px; }
+
+.gantt-form label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.gantt-form input, .gantt-form select {
+  height: 38px;
+  padding: 0 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-1);
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.gantt-form input:focus, .gantt-form select:focus {
+  border-color: var(--navy-mid);
+  background: #ffffff;
+}
+
+.gantt-actions-row {
+  display: flex;
+  gap: 10px;
+}
+
+.gantt-btn-primary, .gantt-btn-secondary, .gantt-btn-danger {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s;
+}
+
+.gantt-btn-primary { background: var(--navy-mid); color: #ffffff; }
+.gantt-btn-secondary { background: var(--border); color: var(--text-1); }
+.gantt-btn-danger { background: var(--red); color: #ffffff; }
+
+.gantt-btn-primary:hover, .gantt-btn-secondary:hover, .gantt-btn-danger:hover {
+  opacity: 0.9;
+}
+
+/* ========================================================================
+   GANTT CHART VARIABLE HEIGHT ADAPTATION
+   ======================================================================== */
+
+/* Force the visualizer card to shrink to content height rather than stretching */
+.center-content .visualizer-card {
+  align-self: flex-start; /* Prevents stretching vertically inside a flex row/column */
+  height: auto;           /* Allows the card container to dynamically size */
+  min-height: unset;      /* Overrides any rigid minimal heights */
+  width: 100%;            /* Keeps horizontal spanning intact */
+}
+
+/* Ensure the chart canvas wraps tightly around rows */
+.gantt-container {
+  display: flex;
+  flex-direction: column;
+  height: auto;           /* Adapts dynamically to child rows */
+  max-height: 450px;      /* Prevents infinite expansion (adds a safe scroll bar if you have 15+ tasks) */
+  overflow-y: auto;       /* Scroll bar triggers only when exceeding max-height */
+  padding-bottom: 8px;    /* Clean spacing padding */
+}
+
+/* Ensure dynamic insertion point wrapper doesn't force extra space */
+#ganttTaskRows {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+}
+
+/* Set explicit compact heights for chart rows */
+.gantt-row {
+  height: 44px;          /* Clean, consistent compact height per task */
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 180px 1fr; /* Matches your layout column alignment */
+  align-items: center;
+}
+
+/* Ensure the clear form button stands out as a "Switch to New Task" action */
+#ganttResetBtn {
+  display: inline-block !important; /* Force it to stay visible */
+  background: var(--blue-light);
+  color: var(--navy-mid);
+}
+
+#ganttResetBtn:hover {
+  background: var(--border);
+}

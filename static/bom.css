@@ -1,0 +1,60 @@
+/* ========================================================================
+   BOM & MATERIALS PAGE STYLES
+   ======================================================================== */
+
+.bom-container { 
+    max-width: 1200px; 
+    margin: 40px auto; 
+    padding: 0 24px; 
+}
+
+.bom-card { 
+    background: #fff; 
+    border-radius: 12px; 
+    border: 1px solid #e2e8f0; 
+    padding: 24px; 
+    margin-bottom: 24px; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02); 
+}
+
+.material-table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    margin-top: 16px; 
+    font-size: 13px; 
+}
+
+.material-table th, 
+.material-table td { 
+    padding: 12px; 
+    text-align: left; 
+    border-bottom: 1px solid #e2e8f0; 
+}
+
+.material-table th { 
+    background: #f8fafc; 
+    color: #64748b; 
+    font-weight: 600; 
+    text-transform: uppercase; 
+    letter-spacing: 0.05em; 
+    font-size: 11px; 
+}
+
+.tag-badge { 
+    background: #e0f2fe; 
+    color: #0284c7; 
+    padding: 4px 8px; 
+    border-radius: 4px; 
+    font-weight: 700; 
+    font-size: 11px; 
+}
+
+.price-mxn { 
+    color: #16a34a; 
+    font-weight: 600; 
+}
+
+.price-usd { 
+    color: #64748b; 
+    font-size: 11px; 
+}

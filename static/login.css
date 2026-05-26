@@ -1,0 +1,294 @@
+/* ════════════════════════════════
+   GLOBAL VARIABLES & RESETS
+════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --navy:       #002855;
+  --navy-mid:   #004B8D;
+  --teal:       #1a9e8f;
+  --bg:         #f2f4f7;
+  --surface:    #ffffff;
+  --border:     #dde3ec;
+  --text-1:     #0f1f38;
+  --text-2:     #4a5c78;
+  --text-3:     #8fa0bc;
+  --radius-sm:  8px;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+}
+
+/* ════════════════════════════════
+   DESKTOP LAYOUT (Default)
+════════════════════════════════ */
+.login-layout {
+  min-height: 100vh;
+  display: flex; /* Creates the side-by-side layout */
+  flex-direction: row;
+}
+
+/* ─── Left Panel (Visuals) ─── */
+.login-visuals {
+  flex: 1; /* Takes up remaining space */
+  background: var(--navy);
+  display: flex; 
+  flex-direction: column;
+  justify-content: center;
+  padding: 52px 8vw; /* Uses viewport width for flexible padding */
+  position: relative; 
+  overflow: hidden;
+}
+
+/* Decorative background circles */
+.login-visuals::before {
+  content: ''; position: absolute;
+  width: 340px; height: 340px; border-radius: 50%;
+  background: rgba(255,255,255,.04); top: -80px; right: -80px;
+}
+.login-visuals::after {
+  content: ''; position: absolute;
+  width: 220px; height: 220px; border-radius: 50%;
+  background: rgba(26,158,143,.15); bottom: 40px; left: -60px;
+}
+
+.login-brand {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 48px; position: relative; z-index: 2;
+}
+.brand-logo {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-logo svg { width: 20px; height: 20px; }
+.brand-name {
+  font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.3px;
+}
+.brand-name span { color: var(--teal); font-weight: 400; }
+
+.login-headline {
+  position: relative; z-index: 2;
+  font-size: clamp(28px, 4vw, 42px); /* Responsive typography */
+  font-weight: 800; color: #fff; line-height: 1.2;
+  margin-bottom: 16px;
+}
+.login-headline em {
+  font-style: italic; color: #7ecfc8; font-family: 'Fraunces', serif;
+}
+.login-tagline {
+  font-size: 15px; color: rgba(255,255,255,.6);
+  line-height: 1.6; max-width: 380px;
+  position: relative; z-index: 2;
+}
+
+/* ─── Orbital System ─── */
+/* ── orbital system ── */
+  .orbit-wrap {
+    margin-top: 50px;
+    position: relative; z-index: 2;
+    /* Increased from 300px to fill blank space */
+    width: 450px; height: 450px; 
+    flex-shrink: 0;
+  }
+
+  .orbit-scene {
+    position: absolute;
+    inset: 0;
+  }
+
+  .o-ring {
+    position: absolute;
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border: 1px solid rgba(255,255,255,.13);
+  }
+  
+  /* Increased sizes for all rings */
+  .o-ring-1 { width: 135px; height: 135px; border-color: rgba(26,158,143,.35); }
+  .o-ring-2 { width: 225px; height: 225px; border-color: rgba(232,134,10,.28); }
+  .o-ring-3 { width: 324px; height: 324px; border-color: rgba(106,79,170,.28); }
+  /* Last orbit made much more visible with a thicker border and higher opacity */
+  .o-ring-4 { width: 435px; height: 435px; border-color: rgba(201,64,48,.65); border-width: 1.5px; }
+
+  .o-center {
+    position: absolute;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255,255,255,.18);
+    border: 1.5px solid rgba(255,255,255,.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+  }
+  .o-center svg { width: 18px; height: 18px; }
+
+  .o-carrier {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform-origin: 0 0;
+    animation: orbit-spin linear infinite;
+  }
+
+  .o-planet {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+/* ─── PLANET POSITIONING (Centered on orbits) ─── */
+  
+  /* Ring 1 (Radius: 67.5px) | Planet width: 20px (Half: 10px) | Left: 67.5 - 10 = 57.5px */
+  .o-c1 { animation-duration: 7s; }
+  .o-p1 { width: 20px; height: 20px; background: #1a9e8f; top: -10px; left: 57.5px; }
+
+  /* Ring 2 (Radius: 112.5px) | Planet width: 24px (Half: 12px) | Left: 112.5 - 12 = 100.5px */
+  .o-c2 { animation-duration: 13s; }
+  .o-p2 { width: 24px; height: 24px; background: #e8860a; top: -12px; left: 100.5px; }
+
+  /* Ring 3 (Radius: 162px) | Planet width: 22px (Half: 11px) | Left: 162 - 11 = 151px */
+  .o-c3 { animation-duration: 20s; }
+  .o-p3 { width: 22px; height: 22px; background: #6a4faa; top: -11px; left: 151px; }
+
+  /* Ring 3b (Radius: 162px) | Planet width: 16px (Half: 8px) | Left: 162 - 8 = 154px */
+  .o-c3b { animation-duration: 20s; animation-delay: -10s; }
+  .o-p3b { width: 16px; height: 16px; background: #2e8b57; top: -8px; left: 154px; }
+
+  /* Ring 4 (Radius: 217.5px) | Planet width: 26px (Half: 13px) | Left: 217.5 - 13 = 204.5px */
+  .o-c4 { animation-duration: 30s; }
+  .o-p4 { width: 26px; height: 26px; background: #c94030; top: -13px; left: 204.5px; }
+
+  @keyframes orbit-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* Right panel — form */
+  .login-panel {
+    /* Increased width and padding for a larger login section */
+    width: 1000px; flex-shrink: 0;
+    background: #fff;
+    display: flex; flex-direction: column;
+    justify-content: center;
+    padding: 64px 60px;
+  }
+
+.tec-header {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 40px; padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.tec-logo-circle {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--navy);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 800; color: #fff;
+}
+.tec-info strong { font-size: 12px; color: var(--text-1); display: block; }
+.tec-info span { font-size: 11px; color: var(--text-3); }
+
+.login-title { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+.login-subtitle { font-size: 14px; color: var(--text-2); margin-bottom: 32px; }
+
+fieldset { border: none; }
+.form-group { margin-bottom: 20px; }
+.form-label {
+  display: block; font-size: 12px; font-weight: 600;
+  color: var(--text-2); margin-bottom: 8px; text-transform: uppercase;
+}
+.form-input {
+  width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px 14px; font-family: inherit; font-size: 15px; background: var(--bg);
+  outline: none; transition: border-color .2s;
+}
+.form-input:focus { border-color: var(--navy-mid); background: #fff; }
+
+.form-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px; margin-top: -8px;
+}
+.form-link { font-size: 13px; color: var(--navy-mid); text-decoration: none; font-weight: 500;}
+.form-link:hover { text-decoration: underline; }
+
+.login-btn {
+  width: 100%; padding: 14px; background: var(--navy); color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: background .2s;
+}
+.login-btn:hover { background: var(--navy-mid); }
+
+.signup-row {
+  margin-top: 24px; text-align: center; font-size: 13px; color: var(--text-3);
+}
+.signup-row a { color: var(--navy-mid); text-decoration: none; font-weight: 600; }
+
+/* ════════════════════════════════
+   RESPONSIVE LAYOUT (Tablets & Mobile)
+════════════════════════════════ */
+@media screen and (max-width: 960px) {
+  
+  /* Stack the layout vertically */
+    .login-layout {
+    min-height: 100vh;
+    display: flex; 
+    flex-direction: row;
+    /* Allows the page to scroll if the window is too short */
+    overflow-y: auto; 
+    }
+
+    /* ─── Left Panel (Visuals) ─── */
+    .login-visuals {
+    flex: 1; 
+    background: var(--navy);
+    display: flex; 
+    flex-direction: column;
+    justify-content: center;
+    padding: 52px 8vw; 
+    position: relative; 
+    /* Prevent the section from squishing smaller than the orbits need */
+    min-height: 700px; 
+    overflow: hidden;
+    }
+  
+  .login-brand { justify-content: center; }
+  .login-tagline { margin: 0 auto; }
+  
+  /* Make the form panel take full width */
+  .login-panel {
+  width: 480px; 
+  flex-shrink: 0; 
+  background: var(--surface);
+  display: flex; 
+  flex-direction: column; 
+  justify-content: center;
+  padding: 64px 60px;
+  /* Prevent the form from squishing smaller than its content */
+  min-height: 700px; 
+}
+}
+
+/* Specific scaling for very small phone screens */
+@media screen and (max-width: 480px) {
+  .login-panel {
+    padding: 30px 20px;
+  }
+  
+  /* Scale down the orbital diagram so it doesn't break out of the screen */
+  .orbit-wrap {
+    transform: scale(0.8); 
+    margin-top: 20px;
+    margin-bottom: 20px;
+  }
+  
+  .login-headline { font-size: 28px; }
+  .login-title { font-size: 22px; }
+}

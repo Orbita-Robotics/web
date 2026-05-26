@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbita — Dashboard Overview</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════
+       TOP NAVIGATION BAR
+  ════════════════════════════════════════════════════ -->
+  <header class="top-navbar">
+    <div class="nav-brand">
+      <span class="brand-name">orbit<span>a</span></span>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="tec-info">
+        <strong>Tecnológico de Monterrey</strong> Hub
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Main Navigation">
+      <ul>
+        <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
+        <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
+        <li><a href="/bom"><span class="icon">⚙</span> BOM & Materials</a></li>
+        <li><a href="/resources"><span class="icon">📄</span> Resources</a></li>
+        <li><a href="/team" class="active"><span class="icon">👥</span> Team Workspace</a></li>
+      </ul>
+    </nav>
+
+    <div class="user-actions">
+      <button class="icon-btn" aria-label="Notifications">🔔</button>
+      <button class="user-profile" aria-label="User Profile">
+        <div class="avatar"></div>
+      </button>
+    </div>
+  </header>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MAIN DASHBOARD — 3-COLUMN GRID LAYOUT
+  ════════════════════════════════════════════════════ -->
+  <main class="dashboard-layout">
+
+
+    <!-- ─── LEFT SIDEBAR: To-Do List ─── -->
+    <aside class="sidebar left-sidebar">
+      <section class="card">
+        <header class="card-header">
+          <h2>Pending Tasks</h2>
+          <span class="badge" id="taskBadge" style="background: var(--blue-light); color: var(--navy-mid);">0 Tasks</span>
+        </header>
+
+        <ul class="todo-list" id="todoList"></ul>
+
+        <button class="add-task-btn" id="addTaskBtn">+ Add New Task</button>
+      </section>
+    </aside>
+
+
+    <!-- ─── CENTER CONTENT ─── -->
+    <section class="center-content">
+
+      <!-- Row 1: Calendar + Venn Diagram -->
+      <div class="dashboard-row-split">
+
+        <article class="card calendar-card">
+          <header class="card-header border-bottom" style="border-bottom: 1px solid var(--border); padding-bottom: 16px;">
+            <div class="card-headline">
+              <h2>System Schedule</h2>
+              <p>Institutional milestones and track deadlines.</p>
+            </div>
+          </header>
+          <div class="card-body no-padding">
+            <iframe
+              src="https://calendar.google.com/calendar/embed?src=bc60411dbd295a0443401db2cf8281fab73561688728b874a779c3fe9f9d6cb6%40group.calendar.google.com&ctz=America%2FMonterrey"
+              style="border: 0; width: 100%; height: 100%; min-height: 250px;"
+              frameborder="0"
+              scrolling="no">
+            </iframe>
+          </div>
+        </article>
+
+        <article class="card venn-card">
+          <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px;">
+            <div class="card-headline">
+              <h2>Alignment Matrix</h2>
+              <p>Intersection of system control domains.</p>
+            </div>
+          </header>
+          <div class="card-body center-content-venn">
+            <div class="venn-container">
+              <div class="venn-circle circle-left">
+                <span class="venn-label">ROS2 / AI</span>
+              </div>
+              <div class="venn-circle circle-right">
+                <span class="venn-label">Kinematics</span>
+              </div>
+              <div class="venn-intersection-label">ORBITA</div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Row 2: Project Gantt Charts (auto-generated from /api/projects) -->
+      <article class="card" style="margin-bottom: 0;">
+        <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;">
+          <div class="card-headline">
+            <h2>My Project Timelines</h2>
+            <p>Auto-generated Gantt charts for your assigned projects.</p>
+          </div>
+          <span class="badge" id="ganttBadge" style="background: var(--blue-light); color: var(--navy-mid);">Loading...</span>
+        </header>
+
+        <!-- Gantt charts are injected here by JS -->
+        <div id="ganttChartsContainer">
+          <p style="text-align:center; color:var(--text-3); padding:32px; font-size:13px;">
+            Fetching your assigned project timelines...
+          </p>
+        </div>
+      </article>
+
+    </section>
+
+
+    <!-- ─── RIGHT SIDEBAR: Stats + Activity ─── -->
+    <aside class="sidebar right-sidebar">
+
+      <section class="card">
+        <header class="card-header">
+          <h2>Active Projects</h2>
+        </header>
+
+        <div class="completion-overview">
+          <div class="progress-circle">
+            <svg viewBox="0 0 36 36">
+              <path class="circle-bg" stroke="var(--bg)" stroke-width="3" fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="progressArc" class="circle-fill" stroke="var(--teal)" stroke-width="3"
+                fill="none" stroke-linecap="round" stroke-dasharray="0, 100"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <div class="percentage-text">
+              <strong id="statProjectCount">—</strong>
+              <span>Projects</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-bars">
+          <div class="stat-row">
+            <div class="stat-label">
+              <span>Total Tasks</span>
+              <strong id="statTaskCount">—</strong>
+            </div>
+            <div class="progress-bar">
+              <div id="taskProgressBar" class="fill" style="width: 0%; background: var(--teal);"></div>
+            </div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-label">
+              <span>Assigned Projects</span>
+              <strong id="statProjectCountBar">—</strong>
+            </div>
+            <div class="progress-bar">
+              <div id="projProgressBar" class="fill" style="width: 0%; background: var(--navy-mid);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-header">
+          <h2>Recent Activity</h2>
+        </header>
+        <ul class="activity-timeline">
+          <li>
+            <div class="timeline-dot" style="background: var(--navy-mid);"></div>
+            <div class="timeline-content">
+              <strong>Session started</strong>
+              <span>Just now</span>
+            </div>
+          </li>
+          <li>
+            <div class="timeline-dot" style="background: var(--teal);"></div>
+            <div class="timeline-content">
+              <strong>Project timelines loaded</strong>
+              <span>On page load</span>
+            </div>
+          </li>
+          <li>
+            <div class="timeline-dot" style="background: var(--orange);"></div>
+            <div class="timeline-content">
+              <strong>Tasks synced from database</strong>
+              <span>On page load</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+    </aside>
+
+  </main>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       TASK CREATION MODAL
+  ════════════════════════════════════════════════════ -->
+  <div id="taskModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card">
+      <header class="modal-header">
+        <div class="modal-title-group">
+          <h3>Create New Task</h3>
+          <p>Add a personal action item to your workspace board.</p>
+        </div>
+        <button type="button" id="closeModalX" class="modal-close-x" aria-label="Close modal">&times;</button>
+      </header>
+
+      <form id="modalTaskForm" novalidate>
+        <div class="modal-body">
+          <fieldset class="form-group">
+            <label for="modalTaskTitle" class="form-label">Task Title</label>
+            <input type="text" id="modalTaskTitle" class="form-input"
+              placeholder="e.g., Review CAD model for upper torso" required />
+          </fieldset>
+
+          <fieldset class="form-group">
+            <label for="modalTaskDueDate" class="form-label">Due Date</label>
+            <input type="text" id="modalTaskDueDate" class="form-input"
+              placeholder="e.g., Today, Friday, May 25" />
+          </fieldset>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="modal-btn-cancel">Cancel</button>
+          <button type="submit" class="modal-btn-submit">Add Task</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCRIPTS
+  ════════════════════════════════════════════════════ -->
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", async () => {
+
+    // Current user ID injected server-side via Flask session
+    const CURRENT_USER_ID = "{{ session['user_id'] }}";
+
+    // ─────────────────────────────────────────────────────────
+    // 1. TO-DO LIST
+    // ─────────────────────────────────────────────────────────
+    const todoList      = document.getElementById("todoList");
+    const taskBadge     = document.getElementById("taskBadge");
+    const addTaskBtn    = document.getElementById("addTaskBtn");
+    const taskModal     = document.getElementById("taskModal");
+    const modalForm     = document.getElementById("modalTaskForm");
+    const closeModalX   = document.getElementById("closeModalX");
+    const cancelModalBtn = document.getElementById("cancelModalBtn");
+
+    if (todoList) {
+      fetchTasks();
+
+      // Modal open / close helpers
+      function openModal() {
+        taskModal.classList.add("is-active");
+        taskModal.removeAttribute("aria-hidden");
+        document.getElementById("modalTaskTitle").focus();
+      }
+      function closeModal() {
+        taskModal.classList.remove("is-active");
+        taskModal.setAttribute("aria-hidden", "true");
+        if (modalForm) modalForm.reset();
+      }
+
+      if (addTaskBtn)    addTaskBtn.addEventListener("click", openModal);
+      if (closeModalX)   closeModalX.addEventListener("click", closeModal);
+      if (cancelModalBtn) cancelModalBtn.addEventListener("click", closeModal);
+      // Click backdrop to close
+      if (taskModal) taskModal.addEventListener("click", e => { if (e.target === taskModal) closeModal(); });
+
+      // Submit new task
+      if (modalForm) {
+        modalForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const title   = document.getElementById("modalTaskTitle").value.trim();
+          const dueDate = document.getElementById("modalTaskDueDate").value.trim() || "Upcoming";
+          if (!title) return;
+
+          const btn = modalForm.querySelector(".modal-btn-submit");
+          btn.innerText = "Saving...";
+          btn.disabled  = true;
+
+          try {
+            const res = await fetch("/api/tasks", {
+              method:  "POST",
+              headers: { "Content-Type": "application/json" },
+              body:    JSON.stringify({ title, due_date: dueDate })
+            });
+            if (res.ok) { closeModal(); fetchTasks(); }
+            else { alert("Could not save task. Please try again."); }
+          } catch (err) {
+            console.error("Task creation error:", err);
+          } finally {
+            btn.innerText = "Add Task";
+            btn.disabled  = false;
+          }
+        });
+      }
+
+      // Fetch and render the user's task list
+      async function fetchTasks() {
+        const res = await fetch("/api/tasks");
+        if (!res.ok) return;
+        const tasks = await res.json();
+
+        if (taskBadge) taskBadge.innerText = `${tasks.length} Task${tasks.length !== 1 ? "s" : ""}`;
+        todoList.innerHTML = "";
+
+        tasks.forEach(task => {
+          const li = document.createElement("li");
+          li.className = "todo-item";
+
+          const isChecked = task.completed ? "checked" : "";
+          const labelStyle = task.completed ? "text-decoration: line-through; opacity: 0.6;" : "";
+
+          li.innerHTML = `
+            <input type="checkbox" id="task_${task.id}" ${isChecked} />
+            <label for="task_${task.id}" style="${labelStyle}">
+              <span class="task-title">${task.title}</span>
+              <span class="task-meta">${task.due_date}</span>
+            </label>
+          `;
+
+          // Toggle completed state
+          li.querySelector("input").addEventListener("change", async (e) => {
+            await fetch(`/api/tasks/${task.id}`, {
+              method:  "PUT",
+              headers: { "Content-Type": "application/json" },
+              body:    JSON.stringify({ completed: e.target.checked })
+            });
+            li.querySelector("label").style.cssText =
+              e.target.checked ? "text-decoration: line-through; opacity: 0.6;" : "";
+          });
+
+          todoList.appendChild(li);
+        });
+      }
+    }
+
+
+    // ─────────────────────────────────────────────────────────
+    // 2. PROJECT GANTT CHARTS (filtered to current user)
+    // ─────────────────────────────────────────────────────────
+    await loadProjectGantts();
+
+    async function loadProjectGantts() {
+      try {
+        const res = await fetch("/api/projects");
+        if (!res.ok) return;
+        const allProjects = await res.json();
+
+        // Only show projects the current user is assigned to
+        const myProjects = allProjects.filter(p =>
+          p.project_members &&
+          p.project_members.some(m => String(m.user_id) === String(CURRENT_USER_ID))
+        );
+
+        renderGanttCharts(myProjects);
+        updateRightSidebar(myProjects, allProjects.length);
+      } catch (err) {
+        console.error("Failed to load project Gantt data:", err);
+      }
+    }
+
+    function renderGanttCharts(projects) {
+      const container = document.getElementById("ganttChartsContainer");
+      const badge     = document.getElementById("ganttBadge");
+      if (!container) return;
+
+      if (badge) badge.innerText = `${projects.length} Project${projects.length !== 1 ? "s" : ""}`;
+
+      if (projects.length === 0) {
+        container.innerHTML = `
+          <p style="text-align:center; color:var(--text-3); padding:40px 20px; font-size:13px; font-style:italic;">
+            You are not assigned to any projects yet.<br>Ask your team lead to add you via the Team Workspace.
+          </p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      // Color palette that cycles per project
+      const COLORS = [
+        "var(--navy-mid)",
+        "var(--teal)",
+        "var(--orange)",
+        "var(--red)",
+        "var(--green)"
+      ];
+
+      projects.forEach((project, pi) => {
+        const tasks = (project.project_tasks || []).filter(t => t.start_date && t.end_date);
+        const color = COLORS[pi % COLORS.length];
+
+        const wrapper = document.createElement("div");
+        wrapper.style.cssText = pi < projects.length - 1
+          ? "margin-bottom: 28px; padding-bottom: 28px; border-bottom: 1px solid var(--border);"
+          : "margin-bottom: 8px;";
+
+        // ── Project title row ──
+        const titleHTML = `
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+            <div style="width:10px; height:10px; border-radius:50%; background:${color}; flex-shrink:0;"></div>
+            <span style="font-size:14px; font-weight:700; color:var(--navy);">${project.title}</span>
+            <span style="font-size:11px; color:var(--text-3); margin-left:auto; font-weight:500;">
+              ${tasks.length} task${tasks.length !== 1 ? "s" : ""}
+            </span>
+          </div>`;
+
+        // ── Empty state ──
+        if (tasks.length === 0) {
+          wrapper.innerHTML = titleHTML + `
+            <p style="font-size:12px; color:var(--text-3); padding-left:20px; font-style:italic;">
+              No tasks scheduled yet. Add tasks from the Team Workspace.
+            </p>`;
+          container.appendChild(wrapper);
+          return;
+        }
+
+        // ── Calculate date bounds across all tasks ──
+        const allMs = tasks.flatMap(t => [
+          new Date(t.start_date + "T00:00:00").getTime(),
+          new Date(t.end_date   + "T00:00:00").getTime()
+        ]);
+        const rawMin = new Date(Math.min(...allMs));
+        const rawMax = new Date(Math.max(...allMs));
+
+        // Small padding so bars don't clip at the edges
+        const minDate = new Date(rawMin); minDate.setDate(minDate.getDate() - 3);
+        const maxDate = new Date(rawMax); maxDate.setDate(maxDate.getDate() + 3);
+        const totalMs = maxDate - minDate;
+
+        // ── Month column headers ──
+        const months = [];
+        const cur = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+        while (cur <= maxDate) { months.push(new Date(cur)); cur.setMonth(cur.getMonth() + 1); }
+
+        const monthHeadersHTML = months.map(m => {
+          const leftPct = ((m - minDate) / totalMs) * 100;
+          return `
+            <div style="position:absolute; left:${leftPct}%; top:0; height:100%;
+                        border-left: 1px dashed var(--border);">
+              <span style="font-size:9px; color:var(--text-3); font-weight:700;
+                           text-transform:uppercase; padding-left:4px; white-space:nowrap;">
+                ${m.toLocaleDateString("en-US", { month: "short", year: "2-digit" })}
+              </span>
+            </div>`;
+        }).join("");
+
+        // ── Task bar rows ──
+        const taskRowsHTML = tasks.map((task, ti) => {
+          const start   = new Date(task.start_date + "T00:00:00");
+          const end     = new Date(task.end_date   + "T00:00:00");
+          const leftPct = ((start - minDate) / totalMs) * 100;
+          const widPct  = Math.max(((end - start) / totalMs) * 100, 1.5);
+          const barColor = COLORS[ti % COLORS.length];
+
+          const startLabel = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+          const endLabel   = end.toLocaleDateString("en-US",   { month: "short", day: "numeric" });
+
+          return `
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+              <!-- Task name -->
+              <div style="width:130px; flex-shrink:0; font-size:12px; color:var(--text-2);
+                          font-weight:500; overflow:hidden; text-overflow:ellipsis;
+                          white-space:nowrap;" title="${task.title}">
+                ${task.title}
+              </div>
+              <!-- Bar track -->
+              <div style="flex:1; position:relative; height:26px;
+                          background:var(--bg); border-radius:4px; overflow:hidden;">
+                <div style="position:absolute; left:${leftPct}%; width:${widPct}%;
+                            height:100%; background:${barColor}; border-radius:4px;
+                            display:flex; align-items:center; overflow:hidden; min-width:8px;">
+                  <span style="font-size:9px; color:#fff; font-weight:700;
+                               padding:0 6px; white-space:nowrap; overflow:hidden;">
+                    ${startLabel} → ${endLabel}
+                  </span>
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+
+        wrapper.innerHTML = `
+          ${titleHTML}
+          <div style="margin-left:20px;">
+            <!-- Month ruler -->
+            <div style="position:relative; height:20px; margin-bottom:8px;
+                        border-bottom: 1px solid var(--border);">
+              ${monthHeadersHTML}
+            </div>
+            <!-- Task bars -->
+            ${taskRowsHTML}
+          </div>`;
+
+        container.appendChild(wrapper);
+      });
+    }
+
+
+    // ─────────────────────────────────────────────────────────
+    // 3. UPDATE RIGHT SIDEBAR STATS
+    // ─────────────────────────────────────────────────────────
+    function updateRightSidebar(myProjects, totalProjectsInSystem) {
+      const totalTasks     = myProjects.reduce((s, p) => s + (p.project_tasks ? p.project_tasks.length : 0), 0);
+      const projectCount   = myProjects.length;
+
+      // Update text values
+      const elProj  = document.getElementById("statProjectCount");
+      const elTask  = document.getElementById("statTaskCount");
+      const elProjB = document.getElementById("statProjectCountBar");
+      if (elProj)  elProj.innerText  = projectCount;
+      if (elTask)  elTask.innerText  = totalTasks;
+      if (elProjB) elProjB.innerText = projectCount;
+
+      // Animate the circular SVG arc
+      // Shows proportion of total system projects this user is in (max 100%)
+      const pct = totalProjectsInSystem > 0
+        ? Math.min(Math.round((projectCount / totalProjectsInSystem) * 100), 100)
+        : 0;
+      const arc = document.getElementById("progressArc");
+      if (arc) arc.setAttribute("stroke-dasharray", `${pct}, 100`);
+
+      // Animate linear progress bars (cap at 100% visually)
+      const taskBar = document.getElementById("taskProgressBar");
+      const projBar = document.getElementById("projProgressBar");
+      if (taskBar) taskBar.style.width = `${Math.min(totalTasks * 5, 100)}%`;
+      if (projBar) projBar.style.width = `${pct}%`;
+    }
+
+  });
+  </script>
+
+</body>
+</html>

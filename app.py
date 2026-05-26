@@ -1,0 +1,558 @@
+import os
+import datetime
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
+from supabase import create_client, Client
+from dotenv import load_dotenv
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+
+# Load environment variables from .env file
+load_dotenv()
+
+app = Flask(__name__)
+# The secret key is used to cryptographically sign the browser cookies!
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-default-key")
+
+# Initialize Supabase Client
+url: str = os.getenv("SUPABASE_URL")
+key: str = os.getenv("SUPABASE_KEY")
+supabase: Client = create_client(url, key)
+
+# ─── GOOGLE CALENDAR OAUTH 2.0 CONFIGURATION ───
+# If modifying these scopes, delete the file token.json.
+SCOPES = ['https://www.googleapis.com/auth/calendar.events']
+
+# Because we are authenticating as YOU, 'primary' means your personal calendar.
+# If you created a specific sub-calendar for Orbita, paste its ID here instead.
+GOOGLE_CALENDAR_ID = 'primary' 
+
+def get_calendar_service():
+    """Authenticates using OAuth 2.0 and returns a Calendar service instance."""
+    creds = None
+    
+    # The file token.json stores the user's access and refresh tokens. It is
+    # created automatically when the authorization flow completes for the first time.
+    if os.path.exists('token.json'):
+        creds = Credentials.from_authorized_user_file('token.json', SCOPES)
+    
+    # If there are no (valid) credentials available, let the user log in.
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            # This triggers a browser window asking you to log in and grant permission
+            flow = InstalledAppFlow.from_client_secrets_file(
+                'credentials.json', SCOPES)
+            creds = flow.run_local_server(port=0)
+            
+        # Save the credentials for the next run so you don't have to log in again
+        with open('token.json', 'w') as token:
+            token.write(creds.to_json())
+
+    try:
+        return build('calendar', 'v3', credentials=creds)
+    except Exception as e:
+        print(f"Failed to build Google API service: {e}")
+        return None
+
+def upsert_google_calendar_event(title, date_str, description="Orbita Hub Sync"):
+    """
+    Creates an all-day event in your Google Calendar automatically.
+    """
+    service = get_calendar_service()
+    if not service:
+        return None
+
+    try:
+        target_date = datetime.datetime.strptime(date_str, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        target_date = datetime.date.today().isoformat()
+
+    event_body = {
+        'summary': title,
+        'description': description,
+        'start': {
+            'date': target_date,
+            'timeZone': 'America/Monterrey',
+        },
+        'end': {
+            'date': target_date,
+            'timeZone': 'America/Monterrey',
+        },
+        'reminders': {
+            'useDefault': False,
+            'overrides': [
+                {'method': 'popup', 'minutes': 24 * 60},
+                {'method': 'email', 'minutes': 9 * 60}
+            ],
+        },
+    }
+
+    try:
+        event = service.events().insert(calendarId=GOOGLE_CALENDAR_ID, body=event_body).execute()
+        print(f"✅ Successfully pushed event to Calendar: {event.get('htmlLink')}")
+        return event.get('id')
+    except Exception as e:
+        print(f"❌ Google Calendar Sync failure: {e}")
+        return None
+
+# --- ROUTES ---
+
+@app.route('/')
+def route_login():
+    # If user is already logged in (cookie exists), send to dashboard
+    if 'user_id' in session:
+        return redirect(url_for('route_dashboard'))
+    return render_template('login.html')
+
+@app.route('/dashboard')
+def route_dashboard():
+    # Protect this route: check if secure cookie exists
+    if 'user_id' not in session:
+        return redirect(url_for('route_login'))
+    return render_template('index.html')
+
+
+# --- API ENDPOINTS (POST methods for sensitive data) ---
+
+@app.route('/api/login', methods=['POST'])
+def api_login():
+    data = request.get_json()
+    username = data.get('username')
+    password = data.get('password')
+
+    if not username or not password:
+        return jsonify({"error": "Missing credentials"}), 400
+
+    # 1. Fetch user from Supabase
+    response = supabase.table('users').select('*').eq('username', username).execute()
+    users = response.data
+
+    if len(users) == 0:
+        return jsonify({"error": "Invalid username or password"}), 401
+
+    user = users[0]
+
+    # 2. Check Hash & Salt (Werkzeug handles the salt automatically)
+    if check_password_hash(user['password_hash'], password):
+        # 3. Success! Set secure HTTP-only cookie
+        session['user_id'] = user['id']
+        session['username'] = user['username']
+        return jsonify({"message": "Login successful"}), 200
+    else:
+        return jsonify({"error": "Invalid username or password"}), 401
+
+@app.route('/api/logout', methods=['POST'])
+def api_logout():
+    session.clear() # Deletes the cookie
+    return jsonify({"message": "Logged out"}), 200
+
+
+# --- TASK MANAGEMENT API ---
+
+@app.route('/api/tasks', methods=['GET', 'POST'])
+def api_tasks():
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    user_id = session['user_id']
+
+    # GET: Fetch all tasks for this user
+    if request.method == 'GET':
+        response = supabase.table('tasks').select('*').eq('user_id', user_id).order('created_at', desc=True).execute()
+        return jsonify(response.data), 200
+
+    # POST: Create a new task
+    if request.method == 'POST':
+        data = request.get_json()
+        new_task = {
+            "title": data.get("title"),
+            "due_date": data.get("due_date", "Pending"),
+            "user_id": user_id
+        }
+        response = supabase.table('tasks').insert(new_task).execute()
+        return jsonify(response.data[0]), 201
+
+@app.route('/api/tasks/<int:task_id>', methods=['PUT'])
+def api_update_task(task_id):
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    data = request.get_json()
+    # Update the boolean 'completed' status
+    response = supabase.table('tasks').update({"completed": data.get("completed")}).eq('id', task_id).execute()
+    return jsonify(response.data[0]), 200
+
+# --- SIGN UP ROUTES ---
+
+@app.route('/signup')
+def route_signup():
+    # If already authenticated, redirect straight to the system core dashboard
+    if 'user_id' in session:
+        return redirect(url_for('route_dashboard'))
+    return render_template('signup.html')
+
+
+@app.route('/api/signup', methods=['POST'])
+def api_signup():
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        role = data.get('role', 'engineer')
+        password = data.get('password')
+
+        if not username or not password:
+            return jsonify({"error": "Missing registration details"}), 400
+
+        # 1. Check if the user identity already exists in Supabase
+        check_user = supabase.table('users').select('id').eq('username', username).execute()
+        if len(check_user.data) > 0:
+            return jsonify({"error": "Username is already registered inside the Hub"}), 409
+
+        # 2. Automatically cryptographically salt and hash the plaintext password
+        hashed_pass = generate_password_hash(password)
+
+        # 3. Insert record row straight into Supabase
+        new_user = {
+            "username": username,
+            "password_hash": hashed_pass,
+            "role": role
+        }
+        
+        supabase.table('users').insert(new_user).execute()
+        return jsonify({"message": "User registered successfully"}), 201
+
+    except Exception as e:
+        # This prints the EXACT error to your Python terminal console logs
+        print(f"CRITICAL SIGNUP ERROR: {str(e)}")
+        return jsonify({"error": f"Backend Database Error: {str(e)}"}), 500
+    
+
+# --- SYNCED DATABASE API ENDPOINTS FOR GANTT TIMELINE ---
+
+@app.route('/api/gantt', methods=['GET'])
+def get_gantt_chart_data():
+    try:
+        response = supabase.table('gantt_tasks').select('*').order('created_at', desc=True).execute()
+        return jsonify(response.data), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/api/gantt', methods=['POST'])
+def save_gantt_phase():
+    try:
+        data = request.get_json()
+        payload = {
+            "label": data.get("label"),
+            "start_month": int(data.get("start_month")),
+            "end_month": int(data.get("end_month")),
+            "progress": data.get("progress"),
+            "color": data.get("color")
+        }
+        response = supabase.table('gantt_tasks').insert(payload).execute()
+        return jsonify(response.data[0]), 201
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/api/gantt/<int:item_id>', methods=['PUT', 'DELETE'])
+def modify_gantt_item(item_id):
+    try:
+        if request.method == 'DELETE':
+            supabase.table('gantt_tasks').delete().eq('id', item_id).execute()
+            return jsonify({"status": "Dropped Successfully"}), 200
+            
+        data = request.get_json()
+        payload = {
+            "label": data.get("label"),
+            "start_month": int(data.get("start_month")),
+            "end_month": int(data.get("end_month")),
+            "progress": data.get("progress"),
+            "color": data.get("color")
+        }
+        response = supabase.table('gantt_tasks').update(payload).eq('id', item_id).execute()
+        return jsonify(response.data[0]), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+# ─── TEAM ROUTE RENDER LAYER ───
+@app.route('/team')
+def team_workspace():
+    return render_template('team.html')
+
+# ─── API WORKSPACE ROUTING HANDLERS FOR SYSTEM OPERATIONS ───
+
+@app.route('/api/members', methods=['GET'])
+def get_system_users():
+    try:
+        # Pulls accounts directly from your authenticating users table
+        response = supabase.table('users').select('id', 'username').execute()
+        # Formatting to keep consistency with frontend variables
+        formatted_users = [{"id": u["id"], "full_name": u["username"]} for u in response.data]
+        return jsonify(formatted_users), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/projects', methods=['GET'])
+def get_projects_with_members():
+    """Compiles projects alongside assigned user data directly via straight join filters."""
+    try:
+        # REFACTORED JOIN: project_members now pulls users(username) directly instead of profiles
+        response = supabase.table('projects')\
+            .select('*, project_members(user_id, users(username)), project_tasks(*)')\
+            .execute()
+        return jsonify(response.data), 200
+    except Exception as err:
+        print("Error compiling master projects map:", err)
+        return jsonify({"error": str(err)}), 500
+
+@app.route('/api/projects', methods=['POST'])
+def create_new_project():
+    data = request.get_json()
+    member_ids = data.get('members', [])
+    
+    project_payload = {
+        "title": data.get("title"),
+        "description": data.get("description"),
+        "start_date": data.get("start_date"),
+        "end_date": data.get("end_date")
+    }
+    
+    try:
+        # Write core project specs row
+        proj_resp = supabase.table('projects').insert(project_payload).execute()
+        new_proj = proj_resp.data[0]
+        
+        # FIX: Changed 'profile_id' to 'user_id' to match your single user table structure
+        if member_ids:
+            junction_rows = [{"project_id": new_proj['id'], "user_id": m_id} for m_id in member_ids]
+            supabase.table('project_members').insert(junction_rows).execute()
+            
+        return jsonify(new_proj), 201
+    except Exception as err:
+        print("Error creating project:", err)
+        return jsonify({"error": str(err)}), 500
+    
+
+# ─── INJECT A NEW SUBTASK ───
+@app.route('/api/projects/<project_id>/tasks', methods=['POST'])
+def add_project_task(project_id):
+    """Creates a new task and links it to the specific project ID"""
+    try:
+        data = request.json
+        members = data.get("members", [])
+        
+        # Grab the first assigned member if any were selected
+        assigned_uid = members[0] if members else None
+        
+        # Build the exact data block for Supabase
+        task_payload = {
+            "project_id": project_id, # <--- THIS MUST MATCH THE FUNCTION PARAMETER
+            "title": data.get("title"),
+            "start_date": data.get("start_date"),
+            "end_date": data.get("end_date"),
+            "assigned_user_id": assigned_uid  # <--- Our new column!
+        }
+        
+        response = supabase.table('project_tasks').insert(task_payload).execute()
+        return jsonify(response.data[0]), 201
+    except Exception as e:
+        print("Error creating task:", e)
+        return jsonify({"error": str(e)}), 500
+    
+@app.route('/api/users', methods=['GET'])
+def get_all_active_users():
+    """Fetches all platform accounts directly from the central user registry."""
+    try:
+        response = supabase.table('users').select('id, username').execute()
+        return jsonify(response.data), 200
+    except Exception as err:
+        print("Error fetching active user list:", err)
+        return jsonify({"error": str(err)}), 500
+    
+# ─── DELETE AN ACTIVE SUBTASK ROW BY UUID ───
+@app.route('/api/tasks/<task_id>', methods=['DELETE'])
+def delete_task_node(task_id):
+    """Deletes a specific subtask from the relational model database map."""
+    try:
+        response = supabase.table('project_tasks').delete().eq('id', task_id).execute()
+        if len(response.data) == 0:
+            return jsonify({"error": "Task target node not found"}), 404
+        return jsonify({"message": "Task node detached successfully", "deleted": response.data[0]}), 200
+    except Exception as err:
+        print("Error removing task engine node:", err)
+        return jsonify({"error": str(err)}), 500
+    
+
+# ─── FETCH ONLY LOGGED-IN USER'S PROJECTS (FOR DASHBOARD) ───
+@app.route('/api/my-projects', methods=['GET'])
+def get_my_projects():
+    """Fetches projects and tasks ONLY for the currently logged-in user."""
+    # 1. Get the logged-in user's ID from the session
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({"error": "You must be logged in to view your dashboard"}), 401
+
+    try:
+        # 2. Ask Supabase for a list of project IDs this user is a part of
+        member_response = supabase.table('project_members').select('project_id').eq('user_id', user_id).execute()
+        
+        # Extract just the IDs into a list: ['proj-id-1', 'proj-id-2']
+        project_ids = [row['project_id'] for row in member_response.data]
+        
+        # If the user is not in any projects, return an empty list safely
+        if not project_ids:
+            return jsonify([]), 200
+
+        # 3. Fetch ONLY those specific projects, along with their tasks
+        projects_response = supabase.table('projects')\
+            .select('*, project_tasks(*)')\
+            .in_('id', project_ids)\
+            .execute()
+            
+        return jsonify(projects_response.data), 200
+
+    except Exception as err:
+        print("Error fetching user's projects:", err)
+        return jsonify({"error": str(err)}), 500
+
+# ─── BOM MANAGEMENT ROUTES ───
+@app.route('/bom')
+def bom_page():
+    """Renders the BOM Management UI"""
+    if 'user_id' not in session:
+        return redirect(url_for('route_login'))
+    return render_template('bom.html')
+
+@app.route('/api/projects/<project_id>/boms', methods=['GET', 'POST'])
+def manage_project_boms(project_id):
+    """Fetch all BOMs for a project, or create a new BOM"""
+    if request.method == 'GET':
+        try:
+            # Fetch BOMs and all their materials
+            res = supabase.table('boms').select('*, bom_materials(*)').eq('project_id', project_id).execute()
+            return jsonify(res.data), 200
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+            
+    if request.method == 'POST':
+        try:
+            data = request.json
+            payload = {"project_id": project_id, "name": data.get("name")}
+            res = supabase.table('boms').insert(payload).execute()
+            return jsonify(res.data[0]), 201
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+@app.route('/api/boms/<bom_id>/materials', methods=['POST'])
+def add_bom_material(bom_id):
+    """Add a new material option to a specific BOM"""
+    try:
+        data = request.json
+        payload = {
+            "bom_id": bom_id,
+            "tag": data.get("tag"),
+            "product_name": data.get("product_name"),
+            "quantity": data.get("quantity", 1),
+            "original_currency": data.get("original_currency"),
+            "unit_price": data.get("unit_price"),
+            "mxn_total": data.get("mxn_total"),
+            "usd_total": data.get("usd_total"),
+            "supplier_link": data.get("supplier_link")
+        }
+        res = supabase.table('bom_materials').insert(payload).execute()
+        return jsonify(res.data[0]), 201
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/materials/<material_id>', methods=['DELETE'])
+def delete_bom_material(material_id):
+    """Remove a material from the BOM"""
+    try:
+        supabase.table('bom_materials').delete().eq('id', material_id).execute()
+        return jsonify({"message": "Deleted"}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+# ─── RESOURCES & PAPER MANAGEMENT ROUTES ───
+@app.route('/resources')
+def resources_page():
+    """Renders the Interactive Resources & Literature Tree UI"""
+    if 'user_id' not in session:
+        return redirect(url_for('route_login'))
+    return render_template('resources.html')
+
+@app.route('/api/projects/<project_id>/papers', methods=['GET', 'POST'])
+def manage_papers(project_id):
+    """Fetch all articles for a project, or create a new article node"""
+    if request.method == 'GET':
+        try:
+            res = supabase.table('Paper_information').select('*').eq('project_id', project_id).execute()
+            return jsonify(res.data), 200
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+            
+    if request.method == 'POST':
+        try:
+            data = request.json
+            payload = {
+                "project_id": project_id,
+                "index": data.get("index"),
+                "title": data.get("title"),
+                "summarize": data.get("summarize"),
+                "link": data.get("link"),
+                "proposal": data.get("proposal"),
+                "advantages": data.get("advantages", []),  # JSON Array
+                "disadvantages": data.get("disadvantages", []),  # JSON Array
+                "idea": data.get("idea"),
+                "relation": data.get("relation"),
+                "generalities": data.get("generalities"),
+                "examples": data.get("examples")
+            }
+            res = supabase.table('Paper_information').insert(payload).execute()
+            return jsonify(res.data[0]), 201
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+        
+# ─── ARTICLE DETAILS PAGE (STANDALONE POPUP) ───
+@app.route('/article/<int:paper_id>')
+def article_detail_page(paper_id):
+    """Renders a standalone page for article details"""
+    if 'user_id' not in session:
+        return redirect(url_for('route_login'))
+    
+    try:
+        # Fetch the specific article from database
+        response = supabase.table('Paper_information').select('*').eq('id', paper_id).execute()
+        
+        if not response.data:
+            return "Article not found", 404
+            
+        article = response.data[0]
+        return render_template('article_detail.html', article=article)
+    except Exception as e:
+        print(f"Error fetching article: {e}")
+        return "Error loading article", 500
+
+@app.route('/api/article/<int:paper_id>', methods=['GET'])
+def get_article_api(paper_id):
+    """API endpoint to get article data as JSON"""
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    try:
+        response = supabase.table('Paper_information').select('*').eq('id', paper_id).execute()
+        
+        if not response.data:
+            return jsonify({"error": "Article not found"}), 404
+            
+        return jsonify(response.data[0]), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=1717, debug=True)

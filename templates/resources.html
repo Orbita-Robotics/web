@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Orbita — Literature Resources</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='resources.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+</head>
+<body>
+
+  <header class="top-navbar">
+    <div class="nav-brand">
+      <span class="brand-name">orbit<span>a</span></span>
+      <div class="divider"></div>
+      <div class="tec-info"><strong>Tecnológico de Monterrey</strong> Hub</div>
+    </div>
+    <nav class="main-nav" aria-label="Main Navigation">
+      <ul>
+        <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
+        <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
+        <li><a href="/bom"><span class="icon">⚙</span> BOM & Materials</a></li>
+        <li><a href="/resources" class="active"><span class="icon">📄</span> Resources</a></li>
+        <li><a href="/team"><span class="icon">👥</span> Team Workspace</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="res-page">
+
+    <div class="res-header">
+      <div>
+        <h1 class="res-title">Literature Framework</h1>
+        <p class="res-subtitle">Hierarchical map of research papers. Click any node to explore an article.</p>
+      </div>
+      <div class="res-controls">
+        <select id="resProjectSelector" class="res-select">
+          <option value="">Loading projects…</option>
+        </select>
+        <button id="addArticleBtn" class="btn-add-paper" style="display:none;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Paper
+        </button>
+      </div>
+    </div>
+
+    <div id="treePlaceholder" class="tree-placeholder">
+      <div class="placeholder-icon">📚</div>
+      <p>Select a project to map its literature diagram.</p>
+    </div>
+
+    <div id="treeCanvas" class="tree-canvas"></div>
+
+  </main>
+
+
+  <!-- ════════════════════════════════════════════════════════════
+       PAPER SELECTION MODAL  (for same-index grouped nodes)
+  ════════════════════════════════════════════════════════════════ -->
+  <div id="paperSelectModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card select-card">
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <span id="selectModalIndex" class="index-badge">1.1</span>
+          <span class="modal-head-subtitle">Multiple papers — select one</span>
+        </div>
+        <button id="closePaperSelect" class="btn-close-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="paperSelectList" class="paper-select-list"></div>
+    </div>
+  </div>
+
+
+  <!-- ════════════════════════════════════════════════════════════
+       ARTICLE DETAIL MODAL
+  ════════════════════════════════════════════════════════════════ -->
+  <div id="articleViewModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card detail-card">
+
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <span id="viewIndex" class="index-badge">1.1.2</span>
+          <span class="modal-head-subtitle">Article Details</span>
+        </div>
+        <button id="closeArticleView" class="btn-close-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- ── Main container ── -->
+        <div class="paper-block main-block">
+          <div class="paper-title-row">
+            <h2 id="viewTitle" class="paper-title">Title</h2>
+            <a id="viewLink" href="#" target="_blank" rel="noopener" class="btn-read-paper">
+              Read Paper
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+
+          <div id="sec-summarize" class="field-block">
+            <span class="field-label">Summary</span>
+            <p id="viewSummarize" class="field-text"></p>
+          </div>
+
+          <div id="sec-proposal" class="field-block">
+            <span class="field-label">Proposal</span>
+            <p id="viewProposal" class="field-text"></p>
+          </div>
+
+          <div id="sec-pros-cons" class="pros-cons-row">
+            <div id="sec-advantages" class="pros-block">
+              <span class="field-label adv-label">Advantages</span>
+              <ul id="viewAdvantages" class="bullet-list adv-list"></ul>
+            </div>
+            <div id="sec-disadvantages" class="cons-block">
+              <span class="field-label dis-label">Disadvantages</span>
+              <ul id="viewDisadvantages" class="bullet-list dis-list"></ul>
+            </div>
+          </div>
+
+          <div id="sec-idea" class="field-block last-field">
+            <span class="field-label">Development Idea</span>
+            <p id="viewIdea" class="field-text"></p>
+          </div>
+        </div>
+
+        <!-- ── Notes container ── -->
+        <div id="sec-notes-block" class="paper-block notes-block">
+          <h3 class="block-title">Notes</h3>
+          <div id="sec-relation" class="field-block">
+            <span class="field-label">Relation with other papers</span>
+            <p id="viewRelation" class="field-text"></p>
+          </div>
+          <div id="sec-generalities" class="field-block last-field">
+            <span class="field-label">Generalities</span>
+            <p id="viewGeneralities" class="field-text"></p>
+          </div>
+        </div>
+
+        <!-- ── Examples container ── -->
+        <div id="sec-examples-block" class="paper-block examples-block">
+          <h3 class="block-title">Examples</h3>
+          <p id="viewExamples" class="field-text"></p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ════════════════════════════════════════════════════════════
+       ADD PAPER MODAL
+  ════════════════════════════════════════════════════════════════ -->
+  <div id="addArticleModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card form-card">
+
+      <div class="modal-head form-head">
+        <div>
+          <p class="form-head-title">Add New Paper</p>
+          <p class="form-head-subtitle">Index and Title are required. All other fields are optional.</p>
+        </div>
+        <button id="closeAddArticle" class="btn-close-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="addArticleForm" class="add-form">
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label class="form-label" for="addIndex">Index <span class="required-star">*</span></label>
+            <input type="text" id="addIndex" class="form-input" placeholder="e.g. 1, 1.2, 1.2.3" required />
+            <span class="form-hint">Defines hierarchy: 1 = category, 1.2 = sub, 1.2.3 = specific</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="addLink">Article URL</label>
+            <input type="url" id="addLink" class="form-input" placeholder="https://…" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addTitle">Title <span class="required-star">*</span></label>
+          <input type="text" id="addTitle" class="form-input" placeholder="Full article title" required />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addSummarize">Summary</label>
+          <textarea id="addSummarize" class="form-textarea" rows="3" placeholder="Brief summary of the article…"></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addProposal">Proposal</label>
+          <textarea id="addProposal" class="form-textarea" rows="3" placeholder="What does this article propose?"></textarea>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label class="form-label adv-label" for="addAdvantages">Advantages</label>
+            <textarea id="addAdvantages" class="form-textarea" rows="4" placeholder="One advantage per line…"></textarea>
+            <span class="form-hint">One item per line</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label dis-label" for="addDisadvantages">Disadvantages</label>
+            <textarea id="addDisadvantages" class="form-textarea" rows="4" placeholder="One disadvantage per line…"></textarea>
+            <span class="form-hint">One item per line</span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addIdea">Development Idea</label>
+          <textarea id="addIdea" class="form-textarea" rows="3" placeholder="Ideas derived from this paper…"></textarea>
+        </div>
+
+        <div class="form-divider"><span>Notes &amp; References</span></div>
+
+        <div class="form-field">
+          <label class="form-label" for="addRelation">Relation with other papers</label>
+          <textarea id="addRelation" class="form-textarea" rows="3" placeholder="How does this relate to other papers?"></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addGeneralities">Generalities</label>
+          <textarea id="addGeneralities" class="form-textarea" rows="3" placeholder="General notes…"></textarea>
+        </div>
+
+        <div class="form-divider"><span>Examples</span></div>
+
+        <div class="form-field">
+          <label class="form-label" for="addExamples">Examples</label>
+          <textarea id="addExamples" class="form-textarea" rows="3" placeholder="Implementation examples…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="closeAddArticle2" class="btn-cancel">Cancel</button>
+          <button type="submit" id="submitAddArticle" class="btn-submit">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Paper
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+  <script src="{{ url_for('static', filename='resources.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Create an account on Orbita: The centralized Humanoid Technology Hub at Tec de Monterrey." />
+  <title>Orbita — Sign Up</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='signup.css') }}" />
+</head>
+<body>
+
+  <main class="signup-layout">
+    
+    <section class="signup-visuals" aria-labelledby="brand-headline">
+      <header class="signup-brand">
+        <span class="brand-name">orbit<span>a</span></span>
+      </header>
+
+      <div class="visuals-content">
+        <h2 id="brand-headline" class="brand-title">Join the Hub.</h2>
+        <p class="brand-tagline">Create your profile to access humanoid project workspaces, manage tasks, and track system builds.</p>
+        
+        <div class="orbit-wrap" aria-hidden="true">
+          <div class="o-ring o-ring-1"></div>
+          <div class="o-ring o-ring-2"></div>
+          <div class="o-center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="signup-panel">
+      <header class="tec-header">
+        <div class="tec-logo-circle" aria-hidden="true">TEC</div>
+        <div class="tec-info">
+          <strong>Tecnológico de Monterrey</strong>
+          <span>Centro de Innovación y Diseño</span>
+        </div>
+      </header>
+
+      <h1 class="form-title">Create your account</h1>
+      <p class="form-subtitle">Register your institutional workspace identity below.</p>
+
+      <form id="signupForm" novalidate>
+        <fieldset class="form-group">
+          <label for="username" class="form-label">Username</label>
+          <input id="username" name="username" class="form-input" type="text" placeholder="e.g., a01234567" required />
+        </fieldset>
+
+        <fieldset class="form-group">
+          <label for="role" class="form-label">Workspace Role</label>
+          <select id="role" name="role" class="form-input select-input" required>
+            <option value="engineer">Systems Engineer</option>
+            <option value="researcher">Researcher</option>
+            <option value="student">Undergraduate Student</option>
+            <option value="admin">Project Administrator</option>
+          </select>
+        </fieldset>
+
+        <fieldset class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <input id="password" name="password" class="form-input" type="password" placeholder="••••••••••" required />
+        </fieldset>
+
+        <fieldset class="form-group">
+          <label for="confirmPassword" class="form-label">Confirm Password</label>
+          <input id="confirmPassword" name="confirmPassword" class="form-input" type="password" placeholder="••••••••••" required />
+        </fieldset>
+
+        <button type="submit" class="signup-btn">
+          Create Account
+        </button>
+      </form>
+
+      <footer class="login-redirect-row">
+        Already have an account? <a href="/">Log in here</a>
+      </footer>
+    </section>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>
