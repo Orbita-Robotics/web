@@ -103,14 +103,6 @@ a { text-decoration: none; }
   position: relative;  /* anchor for the profile panel */
 }
 
-.icon-btn {
-  background: none; border: none;
-  font-size: 20px; cursor: pointer;
-  padding: 8px; border-radius: 50%;
-  transition: background 0.2s;
-}
-.icon-btn:hover { background: var(--bg); }
-
 /* Avatar button */
 .user-profile-btn {
   background: none;
@@ -267,12 +259,6 @@ a { text-decoration: none; }
   color: var(--navy);
 }
 
-.card-divider {
-  border: none;
-  border-top: 1px solid var(--border);
-  margin: 20px 0;
-}
-
 /* ════════════════════════════════
    LEFT SIDEBAR (To-Do List)
 ════════════════════════════════ */
@@ -318,78 +304,6 @@ a { text-decoration: none; }
   cursor: pointer; transition: all 0.2s;
 }
 .add-task-btn:hover { border-color: var(--navy-mid); color: var(--navy-mid); background: var(--blue-light); }
-
-/* ════════════════════════════════
-   CENTER COLUMN (Gantt Chart)
-════════════════════════════════ */
-.visualizer-card {
-  height: calc(100% - 24px);
-  display: flex; flex-direction: column;
-}
-
-/* Ensure the chart canvas wraps tightly around rows */
-.gantt-container {
-  display: flex;
-  flex-direction: column;
-  height: auto;           /* Adapts dynamically to child rows */
-  max-height: 450px;      /* Prevents infinite expansion (adds a safe scroll bar if you have 15+ tasks) */
-  overflow-y: auto;       /* Scroll bar triggers only when exceeding max-height */
-  padding-bottom: 8px;    /* Clean spacing padding */
-}
-
-.gantt-row {
-  display: flex;
-  border-bottom: 1px solid var(--border);
-  min-width: 500px; /* Forces scrolling if container is too small */
-}
-.gantt-row:last-child { border-bottom: none; }
-
-.gantt-task {
-  width: 150px;
-  padding: 16px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--navy);
-  border-right: 1px solid var(--border);
-  flex-shrink: 0;
-  display: flex; align-items: center;
-}
-
-.gantt-timeline {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  background: var(--bg);
-  padding: 8px;
-  gap: 6px;
-}
-
-/* Specific styling for the header row */
-.gantt-head { background: var(--surface); }
-.gantt-head .gantt-task { font-weight: 700; color: var(--text-2); text-transform: uppercase; font-size: 11px;}
-.gantt-head .gantt-timeline { background: var(--surface); padding: 0; gap: 0; }
-.gantt-month {
-  text-align: center;
-  padding: 12px 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-2);
-  border-right: 1px solid var(--border);
-  text-transform: uppercase;
-}
-.gantt-month:last-child { border-right: none; }
-
-.gantt-bar {
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
 
 /* ════════════════════════════════
    RIGHT SIDEBAR (Project Stats Ring)
@@ -498,7 +412,6 @@ a { text-decoration: none; }
     grid-template-columns: 1fr; /* Stats & Activity stack */
   }
   
-  .callout { display: none; } /* Hide complex visualizer callouts on mobile to save space */
 }
 
 /* ════════════════════════════════
@@ -710,151 +623,3 @@ a { text-decoration: none; }
   }
 }
 
-/* ========================================================================
-   DYNAMIC GANTT ENGINE & ADMINISTRATIVE PANEL STYLES
-   ======================================================================== */
-
-#ganttTaskRows .gantt-row {
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-#ganttTaskRows .gantt-row:hover {
-  background: var(--blue-light);
-}
-
-.gantt-manager-console {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px dashed var(--border);
-}
-
-.gantt-manager-console h3 {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-1);
-  margin-bottom: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.gantt-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.gantt-form .form-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.gantt-form .input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 2;
-  min-width: 150px;
-}
-
-.gantt-form .input-group.sizing-sm { flex: 0.6; min-width: 70px; }
-.gantt-form .input-group.sizing-md { flex: 1.2; min-width: 110px; }
-
-.gantt-form label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-
-.gantt-form input, .gantt-form select {
-  height: 38px;
-  padding: 0 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--text-1);
-  outline: none;
-  transition: all 0.15s ease;
-}
-
-.gantt-form input:focus, .gantt-form select:focus {
-  border-color: var(--navy-mid);
-  background: #ffffff;
-}
-
-.gantt-actions-row {
-  display: flex;
-  gap: 10px;
-}
-
-.gantt-btn-primary, .gantt-btn-secondary, .gantt-btn-danger {
-  height: 36px;
-  padding: 0 16px;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: opacity 0.15s;
-}
-
-.gantt-btn-primary { background: var(--navy-mid); color: #ffffff; }
-.gantt-btn-secondary { background: var(--border); color: var(--text-1); }
-.gantt-btn-danger { background: var(--red); color: #ffffff; }
-
-.gantt-btn-primary:hover, .gantt-btn-secondary:hover, .gantt-btn-danger:hover {
-  opacity: 0.9;
-}
-
-/* ========================================================================
-   GANTT CHART VARIABLE HEIGHT ADAPTATION
-   ======================================================================== */
-
-/* Force the visualizer card to shrink to content height rather than stretching */
-.center-content .visualizer-card {
-  align-self: flex-start; /* Prevents stretching vertically inside a flex row/column */
-  height: auto;           /* Allows the card container to dynamically size */
-  min-height: unset;      /* Overrides any rigid minimal heights */
-  width: 100%;            /* Keeps horizontal spanning intact */
-}
-
-/* Ensure the chart canvas wraps tightly around rows */
-.gantt-container {
-  display: flex;
-  flex-direction: column;
-  height: auto;           /* Adapts dynamically to child rows */
-  max-height: 450px;      /* Prevents infinite expansion (adds a safe scroll bar if you have 15+ tasks) */
-  overflow-y: auto;       /* Scroll bar triggers only when exceeding max-height */
-  padding-bottom: 8px;    /* Clean spacing padding */
-}
-
-/* Ensure dynamic insertion point wrapper doesn't force extra space */
-#ganttTaskRows {
-  display: flex;
-  flex-direction: column;
-  height: auto;
-}
-
-/* Set explicit compact heights for chart rows */
-.gantt-row {
-  height: 44px;          /* Clean, consistent compact height per task */
-  min-height: 44px;
-  display: grid;
-  grid-template-columns: 180px 1fr; /* Matches your layout column alignment */
-  align-items: center;
-}
-
-/* Ensure the clear form button stands out as a "Switch to New Task" action */
-#ganttResetBtn {
-  display: inline-block !important; /* Force it to stay visible */
-  background: var(--blue-light);
-  color: var(--navy-mid);
-}
-
-#ganttResetBtn:hover {
-  background: var(--border);
-}

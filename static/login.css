@@ -235,45 +235,17 @@ fieldset { border: none; }
    RESPONSIVE LAYOUT (Tablets & Mobile)
 ════════════════════════════════ */
 @media screen and (max-width: 960px) {
-  
-  /* Stack the layout vertically */
-    .login-layout {
-    min-height: 100vh;
-    display: flex; 
-    flex-direction: row;
-    /* Allows the page to scroll if the window is too short */
-    overflow-y: auto; 
-    }
+  .login-layout { overflow-y: auto; }
 
-    /* ─── Left Panel (Visuals) ─── */
-    .login-visuals {
-    flex: 1; 
-    background: var(--navy);
-    display: flex; 
-    flex-direction: column;
-    justify-content: center;
-    padding: 52px 8vw; 
-    position: relative; 
-    /* Prevent the section from squishing smaller than the orbits need */
-    min-height: 700px; 
-    overflow: hidden;
-    }
-  
+  .login-visuals { min-height: 700px; }
+
   .login-brand { justify-content: center; }
   .login-tagline { margin: 0 auto; }
-  
-  /* Make the form panel take full width */
+
   .login-panel {
-  width: 480px; 
-  flex-shrink: 0; 
-  background: var(--surface);
-  display: flex; 
-  flex-direction: column; 
-  justify-content: center;
-  padding: 64px 60px;
-  /* Prevent the form from squishing smaller than its content */
-  min-height: 700px; 
-}
+    width: 480px;
+    min-height: 700px;
+  }
 }
 
 /* Specific scaling for very small phone screens */

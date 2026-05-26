@@ -562,84 +562,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ========================================================================
-     7. DASHBOARD GANTT CHART GENERATOR
-     ======================================================================== */
-  const myGanttCanvas = document.getElementById("myGanttCanvas");
-
-  if (myGanttCanvas) {
-    async function loadMyDashboard() {
-      try {
-        const response = await fetch('/api/my-projects');
-        
-        if (response.status === 401) {
-          myGanttCanvas.innerHTML = `<p>Please log in to view your timeline.</p>`;
-          return;
-        }
-
-        const myProjects = await response.json();
-        myGanttCanvas.innerHTML = ""; // Clear loading text
-
-        if (myProjects.length === 0) {
-          myGanttCanvas.innerHTML = `<p style="color: #64748b;">You are not assigned to any projects yet.</p>`;
-          return;
-        }
-
-        // Generate a Gantt Chart for EACH project the user is in
-        myProjects.forEach(project => {
-          // 1. Create a wrapper for the project
-          const projectWrapper = document.createElement("div");
-          projectWrapper.className = "dashboard-gantt-container";
-          projectWrapper.innerHTML = `
-            <h3 style="margin-top: 0; color: #1e293b;">${project.title}</h3>
-            <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">${project.description}</p>
-            <svg id="gantt-${project.id}"></svg>
-          `;
-          myGanttCanvas.appendChild(projectWrapper);
-
-          // 2. Format the project_tasks into the specific format Frappe Gantt requires
-          if (project.project_tasks && project.project_tasks.length > 0) {
-            const mappedTasks = project.project_tasks.map(task => ({
-              id: task.id,
-              name: task.title,
-              start: task.start_date,
-              end: task.end_date,
-              progress: 0, // You can make this dynamic later if you add a progress column!
-              custom_class: 'bar-milestone'
-            }));
-
-            // 3. Trigger the Frappe Gantt Drawing Engine
-            new Gantt(`#gantt-${project.id}`, mappedTasks, {
-              header_height: 50,
-              column_width: 30,
-              step: 24,
-              view_modes: ['Quarter Day', 'Half Day', 'Day', 'Week', 'Month'],
-              bar_height: 25,
-              bar_corner_radius: 4,
-              arrow_curve: 5,
-              padding: 18,
-              view_mode: 'Day' // Default zoom level
-            });
-          } else {
-             // If the project exists but has no tasks yet
-             document.getElementById(`gantt-${project.id}`).outerHTML = `
-                <div style="padding: 20px; background: #f8fafc; border-radius: 6px; border: 1px dashed #cbd5e1;">
-                   <span style="font-size: 12px; color: #64748b;">No tasks mapped for this project yet.</span>
-                </div>
-             `;
-          }
-        });
-
-      } catch (err) {
-        console.error("Failed to load dashboard Gantt charts:", err);
-      }
-    }
-
-    // Trigger the load sequence
-    loadMyDashboard();
-  }
-
-  /* ========================================================================
-     8. BOM & MATERIALS ENGINE (Live Currency + Tagging)
+     7. BOM & MATERIALS ENGINE (Live Currency + Tagging)
      ======================================================================== */
   const bomMainCanvas = document.getElementById("bomMainCanvas");
 
@@ -661,8 +584,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // 2. Load Projects into the dropdown
-    // 2. Load Projects into the dropdown
     async function initBomPage() {
       await fetchLiveCurrency();
       try {

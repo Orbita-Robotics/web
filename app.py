@@ -1,13 +1,8 @@
 import os
-import datetime
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from supabase import create_client, Client
 from dotenv import load_dotenv
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
 
 # Load environment variables from .env file
 load_dotenv()
@@ -20,84 +15,6 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-default-key")
 url: str = os.getenv("SUPABASE_URL")
 key: str = os.getenv("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
-
-# ─── GOOGLE CALENDAR OAUTH 2.0 CONFIGURATION ───
-# If modifying these scopes, delete the file token.json.
-SCOPES = ['https://www.googleapis.com/auth/calendar.events']
-
-# Because we are authenticating as YOU, 'primary' means your personal calendar.
-# If you created a specific sub-calendar for Orbita, paste its ID here instead.
-GOOGLE_CALENDAR_ID = 'primary' 
-
-def get_calendar_service():
-    """Authenticates using OAuth 2.0 and returns a Calendar service instance."""
-    creds = None
-    
-    # The file token.json stores the user's access and refresh tokens. It is
-    # created automatically when the authorization flow completes for the first time.
-    if os.path.exists('token.json'):
-        creds = Credentials.from_authorized_user_file('token.json', SCOPES)
-    
-    # If there are no (valid) credentials available, let the user log in.
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            # This triggers a browser window asking you to log in and grant permission
-            flow = InstalledAppFlow.from_client_secrets_file(
-                'credentials.json', SCOPES)
-            creds = flow.run_local_server(port=0)
-            
-        # Save the credentials for the next run so you don't have to log in again
-        with open('token.json', 'w') as token:
-            token.write(creds.to_json())
-
-    try:
-        return build('calendar', 'v3', credentials=creds)
-    except Exception as e:
-        print(f"Failed to build Google API service: {e}")
-        return None
-
-def upsert_google_calendar_event(title, date_str, description="Orbita Hub Sync"):
-    """
-    Creates an all-day event in your Google Calendar automatically.
-    """
-    service = get_calendar_service()
-    if not service:
-        return None
-
-    try:
-        target_date = datetime.datetime.strptime(date_str, "%Y-%m-%d").date().isoformat()
-    except ValueError:
-        target_date = datetime.date.today().isoformat()
-
-    event_body = {
-        'summary': title,
-        'description': description,
-        'start': {
-            'date': target_date,
-            'timeZone': 'America/Monterrey',
-        },
-        'end': {
-            'date': target_date,
-            'timeZone': 'America/Monterrey',
-        },
-        'reminders': {
-            'useDefault': False,
-            'overrides': [
-                {'method': 'popup', 'minutes': 24 * 60},
-                {'method': 'email', 'minutes': 9 * 60}
-            ],
-        },
-    }
-
-    try:
-        event = service.events().insert(calendarId=GOOGLE_CALENDAR_ID, body=event_body).execute()
-        print(f"✅ Successfully pushed event to Calendar: {event.get('htmlLink')}")
-        return event.get('id')
-    except Exception as e:
-        print(f"❌ Google Calendar Sync failure: {e}")
-        return None
 
 # --- ROUTES ---
 
@@ -232,71 +149,12 @@ def api_signup():
         return jsonify({"error": f"Backend Database Error: {str(e)}"}), 500
     
 
-# --- SYNCED DATABASE API ENDPOINTS FOR GANTT TIMELINE ---
-
-@app.route('/api/gantt', methods=['GET'])
-def get_gantt_chart_data():
-    try:
-        response = supabase.table('gantt_tasks').select('*').order('created_at', desc=True).execute()
-        return jsonify(response.data), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route('/api/gantt', methods=['POST'])
-def save_gantt_phase():
-    try:
-        data = request.get_json()
-        payload = {
-            "label": data.get("label"),
-            "start_month": int(data.get("start_month")),
-            "end_month": int(data.get("end_month")),
-            "progress": data.get("progress"),
-            "color": data.get("color")
-        }
-        response = supabase.table('gantt_tasks').insert(payload).execute()
-        return jsonify(response.data[0]), 201
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route('/api/gantt/<int:item_id>', methods=['PUT', 'DELETE'])
-def modify_gantt_item(item_id):
-    try:
-        if request.method == 'DELETE':
-            supabase.table('gantt_tasks').delete().eq('id', item_id).execute()
-            return jsonify({"status": "Dropped Successfully"}), 200
-            
-        data = request.get_json()
-        payload = {
-            "label": data.get("label"),
-            "start_month": int(data.get("start_month")),
-            "end_month": int(data.get("end_month")),
-            "progress": data.get("progress"),
-            "color": data.get("color")
-        }
-        response = supabase.table('gantt_tasks').update(payload).eq('id', item_id).execute()
-        return jsonify(response.data[0]), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
 # ─── TEAM ROUTE RENDER LAYER ───
 @app.route('/team')
 def team_workspace():
     return render_template('team.html')
 
 # ─── API WORKSPACE ROUTING HANDLERS FOR SYSTEM OPERATIONS ───
-
-@app.route('/api/members', methods=['GET'])
-def get_system_users():
-    try:
-        # Pulls accounts directly from your authenticating users table
-        response = supabase.table('users').select('id', 'username').execute()
-        # Formatting to keep consistency with frontend variables
-        formatted_users = [{"id": u["id"], "full_name": u["username"]} for u in response.data]
-        return jsonify(formatted_users), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
 
 @app.route('/api/projects', methods=['GET'])
 def get_projects_with_members():
@@ -543,26 +401,6 @@ def manage_papers(project_id):
             return jsonify(res.data[0]), 201
         except Exception as e:
             return jsonify({"error": str(e)}), 500
-        
-# ─── ARTICLE DETAILS PAGE (STANDALONE POPUP) ───
-@app.route('/article/<int:paper_id>')
-def article_detail_page(paper_id):
-    """Renders a standalone page for article details"""
-    if 'user_id' not in session:
-        return redirect(url_for('route_login'))
-    
-    try:
-        # Fetch the specific article from database
-        response = supabase.table('Paper_information').select('*').eq('id', paper_id).execute()
-        
-        if not response.data:
-            return "Article not found", 404
-            
-        article = response.data[0]
-        return render_template('article_detail.html', article=article)
-    except Exception as e:
-        print(f"Error fetching article: {e}")
-        return "Error loading article", 500
 
 @app.route('/api/papers/<int:paper_id>', methods=['PUT'])
 def update_paper(paper_id):
@@ -590,22 +428,6 @@ def update_paper(paper_id):
         return jsonify(res.data[0]), 200
     except Exception as e:
         print(f"Error updating paper {paper_id}:", e)
-        return jsonify({"error": str(e)}), 500
-
-@app.route('/api/article/<int:paper_id>', methods=['GET'])
-def get_article_api(paper_id):
-    """API endpoint to get article data as JSON"""
-    if 'user_id' not in session:
-        return jsonify({"error": "Unauthorized"}), 401
-    
-    try:
-        response = supabase.table('Paper_information').select('*').eq('id', paper_id).execute()
-        
-        if not response.data:
-            return jsonify({"error": "Article not found"}), 404
-            
-        return jsonify(response.data[0]), 200
-    except Exception as e:
         return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':

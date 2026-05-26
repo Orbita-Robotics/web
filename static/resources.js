@@ -425,28 +425,11 @@
     if (!chart) return;
     chart.off("click");
     chart.on("click", params => {
-      console.group("[Resources] Chart click");
-      console.log("raw params:", params);
-      console.log("params.data:", params?.data);
-
       const data = params.data;
-      if (!data || data.isRoot) {
-        console.log("Ignored: root node or no data.");
-        console.groupEnd();
-        return;
-      }
+      if (!data || data.isRoot) return;
 
       const papers = data.papers || [];
-      console.log("papers array:", papers);
-
-      if (!papers.length) {
-        console.warn("Node has no papers attached. Check buildHierarchy().");
-        console.groupEnd();
-        return;
-      }
-
-      console.log("Opening modal for", papers.length, "paper(s).");
-      console.groupEnd();
+      if (!papers.length) return;
 
       if (papers.length === 1) {
         openArticleModal(papers[0]);
@@ -673,29 +656,13 @@
   const allModals = () => [el.articleModal, el.selectModal, el.addModal, el.editModal];
 
   function openModal(modal) {
-    if (!modal) {
-      console.error("[Resources] openModal: received null/undefined modal element.");
-      return;
-    }
+    if (!modal) return;
     modal.style.setProperty("display", "flex", "important");
     modal.style.setProperty("opacity", "1", "important");
     modal.style.setProperty("pointer-events", "auto", "important");
     modal.classList.add("active");
     modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
-
-    /* Debug: report final computed state */
-    const cs = getComputedStyle(modal);
-    console.group("[Resources] openModal debug");
-    console.log("element:", modal.id);
-    console.log("inline display:", modal.style.display);
-    console.log("computed display:", cs.display);
-    console.log("computed opacity:", cs.opacity);
-    console.log("computed pointer-events:", cs.pointerEvents);
-    console.log("computed z-index:", cs.zIndex);
-    console.log("classes:", modal.className);
-    console.log("bounding rect:", modal.getBoundingClientRect());
-    console.groupEnd();
   }
 
   function closeModal(modal) {
