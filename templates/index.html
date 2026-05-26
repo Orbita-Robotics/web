@@ -24,16 +24,15 @@
 
     <nav class="main-nav" aria-label="Main Navigation">
       <ul>
-        <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
+        <li><a href="/dashboard" class="active"><span class="icon">▣</span> Project Overview</a></li>
         <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
         <li><a href="/bom"><span class="icon">⚙</span> BOM & Materials</a></li>
         <li><a href="/resources"><span class="icon">📄</span> Resources</a></li>
-        <li><a href="/team" class="active"><span class="icon">👥</span> Team Workspace</a></li>
+        <li><a href="/team"><span class="icon">👥</span> Team Workspace</a></li>
       </ul>
     </nav>
 
     <div class="user-actions">
-      <button class="icon-btn" aria-label="Notifications">🔔</button>
       <button class="user-profile-btn" id="navAvatarBtn" aria-label="User Profile" aria-expanded="false">
         <div class="avatar">{{ (session.get('username','U')[:2]).upper() }}</div>
       </button>

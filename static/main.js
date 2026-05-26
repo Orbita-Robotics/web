@@ -119,11 +119,16 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="project-title-area">
             <h2>${project.title}</h2>
             <p>${project.description || "No description provided."}</p>
-            <div class="project-team-row"></div> 
+            <div class="project-team-row"></div>
           </div>
-          <button class="gantt-btn append-task-trigger-btn" data-id="${project.id}" data-title="${project.title}">
-            + Manage Tasks
-          </button>
+          <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+            <button class="gantt-btn append-task-trigger-btn" data-id="${project.id}" data-title="${project.title}">
+              + Manage Tasks
+            </button>
+            <button class="gantt-btn edit-project-trigger-btn" data-id="${project.id}" style="background:#475569;">
+              ✎ Edit Project
+            </button>
+          </div>
         </div>
         <div class="nested-tasks-box">
           <h4>Project Subtasks Tracker Blueprint</h4>
@@ -260,26 +265,28 @@ document.addEventListener("DOMContentLoaded", () => {
   if (activeProjectsCanvas) {
     activeProjectsCanvas.addEventListener("click", async (e) => {
       const triggerBtn = e.target.closest(".append-task-trigger-btn");
-      if (!triggerBtn) return;
+      if (triggerBtn) {
+        const projectId = triggerBtn.getAttribute("data-id");
+        const projectTitle = triggerBtn.getAttribute("data-title");
 
-      const projectId = triggerBtn.getAttribute("data-id");
-      const projectTitle = triggerBtn.getAttribute("data-title");
+        if (modalProjIdInput) modalProjIdInput.value = projectId;
+        if (modalSubtitle) modalSubtitle.innerText = `Target System Scope: ${projectTitle}`;
+        if (modalTaskForm) modalTaskForm.reset();
 
-      // Set baseline target context parameters
-      if (modalProjIdInput) modalProjIdInput.value = projectId;
-      if (modalSubtitle) modalSubtitle.innerText = `Target System Scope: ${projectTitle}`;
+        await syncModalState(projectId);
 
-      // Reset any old form inputs
-      if (modalTaskForm) modalTaskForm.reset();
-      
-      // Load current tasks and project-specific members from the global cache
-      await syncModalState(projectId);
+        if (taskModal) {
+          taskModal.classList.add("is-active");
+          taskModal.style.display = "flex";
+          taskModal.removeAttribute("aria-hidden");
+        }
+        return;
+      }
 
-      // Show the modal using inline display styles and classes
-      if (taskModal) {
-        taskModal.classList.add("is-active"); // <-- ADD THIS LINE
-        taskModal.style.display = "flex";
-        taskModal.removeAttribute("aria-hidden");
+      const editBtn = e.target.closest(".edit-project-trigger-btn");
+      if (editBtn) {
+        const projectId = editBtn.getAttribute("data-id");
+        await openEditProjectModal(projectId);
       }
     });
   }
@@ -430,6 +437,114 @@ document.addEventListener("DOMContentLoaded", () => {
     taskModal.addEventListener("click", (e) => {
       if (e.target === taskModal) {
         closeModal();
+      }
+    });
+  }
+
+  /* ========================================================================
+     5F. EDIT PROJECT MODAL ENGINE
+     ======================================================================== */
+  const editProjectModal = document.getElementById("editProjectModal");
+  const editProjectForm  = document.getElementById("editProjectForm");
+
+  async function openEditProjectModal(projectId) {
+    const project = globalProjectsCache.find(p => String(p.id) === String(projectId));
+    if (!project) return;
+
+    document.getElementById("editProjId").value              = project.id;
+    document.getElementById("editProjectTitle").value        = project.title || "";
+    document.getElementById("editProjectDescription").value  = project.description || "";
+    document.getElementById("editProjectStart").value        = project.start_date || "";
+    document.getElementById("editProjectEnd").value          = project.end_date || "";
+    if (document.getElementById("editModalSubtitle")) {
+      document.getElementById("editModalSubtitle").innerText = `Editing: ${project.title}`;
+    }
+
+    const editMemberChecklist = document.getElementById("editMemberChecklist");
+    if (editMemberChecklist) {
+      editMemberChecklist.innerHTML = '<span style="font-size:12px; color:#64748b;">Loading members...</span>';
+      try {
+        const res   = await fetch('/api/users');
+        const users = await res.json();
+        const currentMemberIds = (project.project_members || []).map(m => String(m.user_id));
+
+        editMemberChecklist.innerHTML = "";
+        users.forEach(user => {
+          const checked = currentMemberIds.includes(String(user.id)) ? "checked" : "";
+          editMemberChecklist.insertAdjacentHTML('beforeend', `
+            <label class="member-checkbox-row">
+              <input type="checkbox" value="${user.id}" ${checked}>
+              <span>${user.username}</span>
+            </label>
+          `);
+        });
+      } catch (err) {
+        editMemberChecklist.innerHTML = '<span style="color:#ef4444; font-size:12px;">Failed to load users.</span>';
+      }
+    }
+
+    if (editProjectModal) {
+      editProjectModal.style.display = "flex";
+      editProjectModal.removeAttribute("aria-hidden");
+    }
+  }
+
+  function closeEditModal() {
+    if (editProjectModal) {
+      editProjectModal.style.display = "none";
+      editProjectModal.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  const closeEditBtn  = document.getElementById("closeEditProjectModal");
+  const cancelEditBtn = document.getElementById("cancelEditProjectBtn");
+  if (closeEditBtn)  closeEditBtn.addEventListener("click", closeEditModal);
+  if (cancelEditBtn) cancelEditBtn.addEventListener("click", closeEditModal);
+  if (editProjectModal) {
+    editProjectModal.addEventListener("click", (e) => {
+      if (e.target === editProjectModal) closeEditModal();
+    });
+  }
+
+  if (editProjectForm) {
+    editProjectForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const projectId = document.getElementById("editProjId").value;
+      const checkedMembers = Array.from(
+        document.querySelectorAll("#editMemberChecklist input:checked")
+      ).map(el => el.value);
+
+      const payload = {
+        title:       document.getElementById("editProjectTitle").value.trim(),
+        description: document.getElementById("editProjectDescription").value.trim(),
+        start_date:  document.getElementById("editProjectStart").value,
+        end_date:    document.getElementById("editProjectEnd").value,
+        members:     checkedMembers
+      };
+
+      const submitBtn = document.getElementById("editProjectSubmitBtn");
+      const originalText = submitBtn.innerText;
+      submitBtn.innerText = "Saving...";
+
+      try {
+        const response = await fetch(`/api/projects/${projectId}`, {
+          method:  'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          closeEditModal();
+          await window.cachedRefreshTrigger();
+        } else {
+          const err = await response.json();
+          alert("Failed to update project: " + err.error);
+        }
+      } catch (err) {
+        console.error("Error updating project:", err);
+      } finally {
+        submitBtn.innerText = originalText;
       }
     });
   }

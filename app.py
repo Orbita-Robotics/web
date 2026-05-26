@@ -339,6 +339,31 @@ def create_new_project():
         return jsonify({"error": str(err)}), 500
     
 
+# ─── UPDATE AN EXISTING PROJECT ───
+@app.route('/api/projects/<project_id>', methods=['PUT'])
+def update_project(project_id):
+    data = request.get_json()
+    member_ids = data.get('members', [])
+
+    project_payload = {
+        "title": data.get("title"),
+        "description": data.get("description"),
+        "start_date": data.get("start_date"),
+        "end_date": data.get("end_date")
+    }
+
+    try:
+        supabase.table('projects').update(project_payload).eq('id', project_id).execute()
+        # Replace all members: delete existing, insert new selection
+        supabase.table('project_members').delete().eq('project_id', project_id).execute()
+        if member_ids:
+            junction_rows = [{"project_id": project_id, "user_id": m_id} for m_id in member_ids]
+            supabase.table('project_members').insert(junction_rows).execute()
+        return jsonify({"message": "Project updated successfully"}), 200
+    except Exception as err:
+        print("Error updating project:", err)
+        return jsonify({"error": str(err)}), 500
+
 # ─── INJECT A NEW SUBTASK ───
 @app.route('/api/projects/<project_id>/tasks', methods=['POST'])
 def add_project_task(project_id):
