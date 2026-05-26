@@ -152,45 +152,75 @@ def api_signup():
 # ─── TEAM ROUTE RENDER LAYER ───
 @app.route('/team')
 def team_workspace():
+    if 'user_id' not in session:
+        return redirect(url_for('route_login'))
     return render_template('team.html')
 
 # ─── API WORKSPACE ROUTING HANDLERS FOR SYSTEM OPERATIONS ───
 
 @app.route('/api/projects', methods=['GET'])
 def get_projects_with_members():
-    """Compiles projects alongside assigned user data directly via straight join filters."""
+    """Returns projects visible to the current user.
+    Admins see all projects; everyone else sees only projects they are a member of.
+    """
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    role = (session.get('role') or '').lower()
+
     try:
-        # REFACTORED JOIN: project_members now pulls users(username) directly instead of profiles
-        response = supabase.table('projects')\
-            .select('*, project_members(user_id, users(username)), project_tasks(*)')\
-            .execute()
+        if role == 'admin':
+            response = supabase.table('projects')\
+                .select('*, project_members(user_id, users(username)), project_tasks(*)')\
+                .execute()
+        else:
+            member_resp = supabase.table('project_members')\
+                .select('project_id').eq('user_id', user_id).execute()
+            project_ids = [row['project_id'] for row in member_resp.data]
+            if not project_ids:
+                return jsonify([]), 200
+            response = supabase.table('projects')\
+                .select('*, project_members(user_id, users(username)), project_tasks(*)')\
+                .in_('id', project_ids).execute()
+
         return jsonify(response.data), 200
     except Exception as err:
-        print("Error compiling master projects map:", err)
+        print("Error fetching projects:", err)
         return jsonify({"error": str(err)}), 500
 
 @app.route('/api/projects', methods=['POST'])
 def create_new_project():
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
     data = request.get_json()
-    member_ids = data.get('members', [])
-    
-    project_payload = {
-        "title": data.get("title"),
+    creator_id  = str(session['user_id'])
+    member_ids  = [str(m) for m in data.get('members', [])]
+
+    # Creator is always first; no duplicates
+    unique_members = [creator_id] + [m for m in member_ids if m != creator_id]
+
+    base_payload = {
+        "title":       data.get("title"),
         "description": data.get("description"),
-        "start_date": data.get("start_date"),
-        "end_date": data.get("end_date")
+        "start_date":  data.get("start_date"),
+        "end_date":    data.get("end_date"),
     }
-    
+
     try:
-        # Write core project specs row
-        proj_resp = supabase.table('projects').insert(project_payload).execute()
+        # Try to store created_by (requires ALTER TABLE projects ADD COLUMN created_by UUID)
+        try:
+            proj_resp = supabase.table('projects')\
+                .insert({**base_payload, "created_by": creator_id}).execute()
+        except Exception:
+            proj_resp = supabase.table('projects').insert(base_payload).execute()
+
         new_proj = proj_resp.data[0]
-        
-        # FIX: Changed 'profile_id' to 'user_id' to match your single user table structure
-        if member_ids:
-            junction_rows = [{"project_id": new_proj['id'], "user_id": m_id} for m_id in member_ids]
-            supabase.table('project_members').insert(junction_rows).execute()
-            
+
+        junction_rows = [{"project_id": new_proj['id'], "user_id": m} for m in unique_members]
+        supabase.table('project_members').insert(junction_rows).execute()
+
         return jsonify(new_proj), 201
     except Exception as err:
         print("Error creating project:", err)
@@ -201,18 +231,27 @@ def create_new_project():
 @app.route('/api/projects/<project_id>', methods=['PUT'])
 def update_project(project_id):
     data = request.get_json()
-    member_ids = data.get('members', [])
+    member_ids = [str(m) for m in data.get('members', [])]
+
+    # Re-fetch created_by so the creator can never be removed from a project
+    creator_id = None
+    try:
+        proj = supabase.table('projects').select('created_by').eq('id', project_id).execute()
+        creator_id = str(proj.data[0].get('created_by') or '') if proj.data else None
+    except Exception:
+        pass
+    if creator_id and creator_id not in member_ids:
+        member_ids = [creator_id] + member_ids
 
     project_payload = {
-        "title": data.get("title"),
+        "title":       data.get("title"),
         "description": data.get("description"),
-        "start_date": data.get("start_date"),
-        "end_date": data.get("end_date")
+        "start_date":  data.get("start_date"),
+        "end_date":    data.get("end_date")
     }
 
     try:
         supabase.table('projects').update(project_payload).eq('id', project_id).execute()
-        # Replace all members: delete existing, insert new selection
         supabase.table('project_members').delete().eq('project_id', project_id).execute()
         if member_ids:
             junction_rows = [{"project_id": project_id, "user_id": m_id} for m_id in member_ids]

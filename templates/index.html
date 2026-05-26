@@ -381,16 +381,10 @@
       try {
         const res = await fetch("/api/projects");
         if (!res.ok) return;
-        const allProjects = await res.json();
-
-        // Only show projects the current user is assigned to
-        const myProjects = allProjects.filter(p =>
-          p.project_members &&
-          p.project_members.some(m => String(m.user_id) === String(CURRENT_USER_ID))
-        );
+        const myProjects = await res.json();
 
         renderGanttCharts(myProjects);
-        updateRightSidebar(myProjects, allProjects.length);
+        updateRightSidebar(myProjects);
       } catch (err) {
         console.error("Failed to load project Gantt data:", err);
       }
@@ -534,11 +528,10 @@
     // ─────────────────────────────────────────────────────────
     // 3. UPDATE RIGHT SIDEBAR STATS
     // ─────────────────────────────────────────────────────────
-    function updateRightSidebar(myProjects, totalProjectsInSystem) {
-      const totalTasks     = myProjects.reduce((s, p) => s + (p.project_tasks ? p.project_tasks.length : 0), 0);
-      const projectCount   = myProjects.length;
+    function updateRightSidebar(myProjects) {
+      const totalTasks   = myProjects.reduce((s, p) => s + (p.project_tasks ? p.project_tasks.length : 0), 0);
+      const projectCount = myProjects.length;
 
-      // Update text values
       const elProj  = document.getElementById("statProjectCount");
       const elTask  = document.getElementById("statTaskCount");
       const elProjB = document.getElementById("statProjectCountBar");
@@ -546,15 +539,10 @@
       if (elTask)  elTask.innerText  = totalTasks;
       if (elProjB) elProjB.innerText = projectCount;
 
-      // Animate the circular SVG arc
-      // Shows proportion of total system projects this user is in (max 100%)
-      const pct = totalProjectsInSystem > 0
-        ? Math.min(Math.round((projectCount / totalProjectsInSystem) * 100), 100)
-        : 0;
+      const pct = Math.min(projectCount * 20, 100);
       const arc = document.getElementById("progressArc");
       if (arc) arc.setAttribute("stroke-dasharray", `${pct}, 100`);
 
-      // Animate linear progress bars (cap at 100% visually)
       const taskBar = document.getElementById("taskProgressBar");
       const projBar = document.getElementById("projProgressBar");
       if (taskBar) taskBar.style.width = `${Math.min(totalTasks * 5, 100)}%`;

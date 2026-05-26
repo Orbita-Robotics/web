@@ -139,16 +139,24 @@ document.addEventListener("DOMContentLoaded", () => {
       // Render Users / Avatars safely from the new database junction schema
       const activeTeamRow = cardElement.querySelector(".project-team-row");
       if (project.project_members && project.project_members.length > 0) {
-        project.project_members.forEach(member => {
+        const creatorId = String(project.created_by || "");
+        const sortedMembers = [...project.project_members].sort((a, b) => {
+          if (creatorId && String(a.user_id) === creatorId) return -1;
+          if (creatorId && String(b.user_id) === creatorId) return 1;
+          return 0;
+        });
+
+        sortedMembers.forEach(member => {
           const userObj = member.users;
           const username = userObj ? userObj.username : "User";
           const userInitials = username.substring(0, 2).toUpperCase();
+          const isCreator = creatorId && String(member.user_id) === creatorId;
 
           const avatarBadge = document.createElement("div");
           avatarBadge.className = "badge-avatar";
-          avatarBadge.title = username;
+          avatarBadge.title = isCreator ? `${username} (Creator)` : username;
           avatarBadge.innerText = userInitials;
-          avatarBadge.style.backgroundColor = "#2b6cb0"; 
+          avatarBadge.style.backgroundColor = isCreator ? "#d97706" : "#2b6cb0";
 
           activeTeamRow.appendChild(avatarBadge);
         });
@@ -228,19 +236,19 @@ document.addEventListener("DOMContentLoaded", () => {
      ======================================================================== */
   async function populateUserChecklists() {
     try {
-      const response = await fetch('/api/users'); 
+      const response = await fetch('/api/users');
       if (!response.ok) throw new Error("Server network registry error");
-      
-      const users = await response.json();
 
+      const users = await response.json();
       const projContainer = document.getElementById("projMemberChecklist");
       if (projContainer) projContainer.innerHTML = "";
 
       users.forEach(user => {
+        const isMe = window.CURRENT_USER_ID && String(user.id) === String(window.CURRENT_USER_ID);
         const checkboxHTML = `
           <label class="member-checkbox-row">
-            <input type="checkbox" value="${user.id}">
-            <span>${user.username}</span>
+            <input type="checkbox" value="${user.id}" ${isMe ? "checked" : ""}>
+            <span>${user.username}${isMe ? ' <em style="color:#0ea5e9;font-size:11px;">(You — Creator)</em>' : ""}</span>
           </label>
         `;
         if (projContainer) projContainer.insertAdjacentHTML('beforeend', checkboxHTML);
@@ -472,13 +480,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const users = await res.json();
         const currentMemberIds = (project.project_members || []).map(m => String(m.user_id));
 
+        const creatorId = String(project.created_by || "");
         editMemberChecklist.innerHTML = "";
         users.forEach(user => {
           const checked = currentMemberIds.includes(String(user.id)) ? "checked" : "";
+          const isCreator = creatorId && String(user.id) === creatorId;
+          const creatorNote = isCreator
+            ? ' <em style="color:#d97706; font-size:11px;">(Creator)</em>' : "";
+          const disabledAttr = isCreator ? "disabled" : "";
           editMemberChecklist.insertAdjacentHTML('beforeend', `
-            <label class="member-checkbox-row">
-              <input type="checkbox" value="${user.id}" ${checked}>
-              <span>${user.username}</span>
+            <label class="member-checkbox-row" ${isCreator ? 'style="opacity:0.85;"' : ''}>
+              <input type="checkbox" value="${user.id}" ${checked} ${disabledAttr}>
+              <span>${user.username}${creatorNote}</span>
             </label>
           `);
         });

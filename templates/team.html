@@ -233,6 +233,10 @@
     </div>
   </div>
 
+  <script>
+    window.CURRENT_USER_ID   = "{{ session.get('user_id', '') }}";
+    window.CURRENT_USER_ROLE = "{{ session.get('role', '') }}".toLowerCase();
+  </script>
   <script src="{{ url_for('static', filename='main.js') }}"></script>
 </body>
 </html>
