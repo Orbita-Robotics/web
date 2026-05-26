@@ -376,10 +376,10 @@ def add_bom_material(bom_id):
     """Add a new material to a BOM, matching the xlsx purchasing format."""
     try:
         data = request.json
-        qty        = float(data.get("quantity", 1))
+        qty        = int(round(float(data.get("quantity", 1))))
         unit_price = float(data.get("unit_price", 0))
         base_payload = {
-            "bom_id":           int(float(bom_id)),
+            "bom_id":           bom_id,
             "product_name":     data.get("product_name"),
             "quantity":         qty,
             "unit_price":       unit_price,
@@ -414,7 +414,7 @@ def manage_bom_material(material_id):
     # PUT — edit existing material
     try:
         data = request.json
-        qty        = float(data.get("quantity", 1))
+        qty        = int(round(float(data.get("quantity", 1))))
         unit_price = float(data.get("unit_price", 0))
         base_payload = {
             "product_name":      data.get("product_name"),
