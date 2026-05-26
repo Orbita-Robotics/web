@@ -1,12 +1,11 @@
 /* ════════════════════════════════
-   GLOBAL VARIABLES & RESETS
+   GLOBAL RESETS
 ════════════════════════════════ */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
   --navy:       #002855;
   --navy-mid:   #004B8D;
-  --blue-light: #e8f0fb;
   --teal:       #1a9e8f;
   --bg:         #f2f4f7;
   --surface:    #ffffff;
@@ -15,7 +14,8 @@
   --text-2:     #4a5c78;
   --text-3:     #8fa0bc;
   --radius-sm:  8px;
-  --red:        #c94030;
+  --red:        #ef4444;
+  --green:      #22c55e;
 }
 
 body {
@@ -26,16 +26,14 @@ body {
 }
 
 /* ════════════════════════════════
-   DESKTOP LAYOUT (Side-by-Side)
+   LAYOUT
 ════════════════════════════════ */
 .signup-layout {
   min-height: 100vh;
   display: flex;
-  flex-direction: row;
-  overflow-y: auto;
 }
 
-/* ─── Left Panel (Branding) ─── */
+/* ── Left branding panel ── */
 .signup-visuals {
   flex: 1;
   background: var(--navy);
@@ -43,13 +41,10 @@ body {
   flex-direction: column;
   padding: 52px 6vw;
   position: relative;
-  min-height: 750px;
   overflow: hidden;
 }
 
-.signup-brand {
-  margin-bottom: 60px;
-}
+.signup-brand { margin-bottom: 60px; }
 
 .brand-name {
   font-size: 24px;
@@ -75,46 +70,46 @@ body {
 }
 
 .brand-tagline {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255,255,255,0.72);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-/* Abstract Orbits Background */
 .orbit-wrap {
   position: relative;
   width: 250px; height: 250px;
   margin-top: 40px;
-  opacity: 0.25;
+  opacity: 0.2;
 }
 .o-ring {
   position: absolute; border-radius: 50%;
-  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
   border: 1px solid #fff;
 }
 .o-ring-1 { width: 120px; height: 120px; }
 .o-ring-2 { width: 220px; height: 220px; }
 .o-center {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 32px; height: 32px;
 }
 
-/* ─── Right Panel (Form) ─── */
+/* ── Right form panel ── */
 .signup-panel {
-  width: 480px;
+  width: 500px;
   flex-shrink: 0;
   background: var(--surface);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 64px 60px;
-  min-height: 750px;
+  padding: 52px 56px;
+  overflow-y: auto;
 }
 
 .tec-header {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 40px;
+  margin-bottom: 36px;
 }
 
 .tec-logo-circle {
@@ -123,72 +118,232 @@ body {
   color: #fff; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+  flex-shrink: 0;
 }
 
 .tec-info strong { display: block; font-size: 14px; color: var(--navy); }
-.tec-info span { display: block; font-size: 12px; color: var(--text-2); }
+.tec-info span   { display: block; font-size: 12px; color: var(--text-2); }
 
-.form-title { font-size: 28px; font-weight: 800; color: var(--navy); letter-spacing: -0.5px; margin-bottom: 8px;}
-.form-subtitle { font-size: 14px; color: var(--text-2); margin-bottom: 32px; }
+.form-title    { font-size: 28px; font-weight: 800; color: var(--navy); letter-spacing: -0.5px; margin-bottom: 6px; }
+.form-subtitle { font-size: 14px; color: var(--text-2); margin-bottom: 28px; }
 
-/* Form Field Styling */
+
+/* ════════════════════════════════
+   BANNER (errors / success)
+════════════════════════════════ */
+.form-banner {
+  display: none;
+  padding: 11px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+
+.form-banner:not(:empty) { display: block; }
+
+.banner-error   { background: #fff5f5; color: #b91c1c; border: 1px solid #fecaca; }
+.banner-success { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+
+/* ════════════════════════════════
+   FORM FIELDS
+════════════════════════════════ */
 .form-group {
   border: none;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .form-label {
   display: block;
-  font-size: 13px; font-weight: 700;
-  color: var(--navy); margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+/* Input with eye-toggle wrapper */
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .form-input {
   width: 100%;
   height: 46px;
-  padding: 0 16px;
+  padding: 0 44px 0 16px; /* right padding for toggle button */
   background: #fff;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
-  font-family: inherit; font-size: 14px; color: var(--text-1);
-  transition: all 0.2s;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text-1);
+  transition: border-color 0.18s, box-shadow 0.18s;
 }
+
+/* Fields without a wrapper (plain inputs) */
+fieldset:not(:has(.input-wrapper)) .form-input {
+  padding: 0 16px;
+}
+
 .form-input:focus {
-  outline: none; border-color: var(--navy-mid);
-  box-shadow: 0 0 0 3px rgba(0, 75, 141, 0.1);
+  outline: none;
+  border-color: var(--navy-mid);
+  box-shadow: 0 0 0 3px rgba(0,75,141,0.1);
 }
 
-.select-input {
+/* ── Eye toggle button ── */
+.toggle-eye {
+  position: absolute;
+  right: 14px;
+  background: none;
+  border: none;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%234a5c78'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 18px;
-  appearance: none;
+  padding: 4px;
+  color: var(--text-3);
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+  flex-shrink: 0;
 }
 
-.signup-btn {
-  width: 100%; height: 48px;
-  background: var(--navy); color: #fff;
-  border: none; border-radius: var(--radius-sm);
-  font-size: 15px; font-weight: 700; font-family: inherit;
-  margin-top: 12px; cursor: pointer; transition: background .2s;
-}
-.signup-btn:hover { background: var(--navy-mid); }
+.toggle-eye:hover { color: var(--navy-mid); }
+.toggle-eye svg { width: 18px; height: 18px; }
 
-.login-redirect-row {
-  margin-top: 32px; text-align: center; font-size: 13px; color: var(--text-3);
-}
-.login-redirect-row a { color: var(--navy-mid); text-decoration: none; font-weight: 600; }
 
 /* ════════════════════════════════
-   RESPONSIVE DESIGN (Mobile)
+   PASSWORD STRENGTH
+════════════════════════════════ */
+.strength-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.strength-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 4px;
+  background: transparent;
+  transition: width 0.35s ease, background 0.35s ease;
+}
+
+.strength-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 6px;
+  min-height: 16px;
+  transition: color 0.3s;
+}
+
+/* ── Requirement checklist ── */
+.req-list {
+  list-style: none;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.req-item {
+  font-size: 12px;
+  color: var(--text-3);
+  padding-left: 20px;
+  position: relative;
+  transition: color 0.2s;
+}
+
+.req-item::before {
+  content: "○";
+  position: absolute;
+  left: 0;
+  font-size: 10px;
+  transition: all 0.2s;
+}
+
+.req-item.req-ok {
+  color: #15803d;
+}
+.req-item.req-ok::before {
+  content: "✓";
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.req-item.req-fail {
+  color: #b91c1c;
+}
+.req-item.req-fail::before {
+  content: "✗";
+  color: var(--red);
+  font-weight: 700;
+}
+
+
+/* ════════════════════════════════
+   PASSWORD MATCH MESSAGE
+════════════════════════════════ */
+.match-msg {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 7px;
+  min-height: 18px;
+  transition: color 0.2s;
+}
+
+.match-ok   { color: #15803d; }
+.match-fail { color: #b91c1c; }
+
+
+/* ════════════════════════════════
+   SUBMIT BUTTON
+════════════════════════════════ */
+.signup-btn {
+  width: 100%; height: 48px;
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  margin-top: 8px;
+  cursor: pointer;
+  transition: background 0.18s, opacity 0.18s;
+}
+.signup-btn:hover    { background: var(--navy-mid); }
+.signup-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+
+/* ════════════════════════════════
+   FOOTER
+════════════════════════════════ */
+.login-redirect-row {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.login-redirect-row a {
+  color: var(--navy-mid);
+  text-decoration: none;
+  font-weight: 600;
+}
+.login-redirect-row a:hover { text-decoration: underline; }
+
+
+/* ════════════════════════════════
+   RESPONSIVE
 ════════════════════════════════ */
 @media screen and (max-width: 960px) {
   .signup-layout { flex-direction: column; }
-  .signup-visuals { flex: none; min-height: auto; padding: 48px 24px; text-align: center; align-items: center; }
-  .visuals-content { max-width: 100%; }
-  .brand-title { font-size: 32px; }
+  .signup-visuals { flex: none; padding: 40px 24px; text-align: center; align-items: center; }
   .orbit-wrap { display: none; }
-  .signup-panel { width: 100%; padding: 40px 24px; min-height: auto; }
+  .signup-panel { width: 100%; padding: 40px 24px; }
 }

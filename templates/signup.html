@@ -3,27 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Create an account on Orbita: The centralized Humanoid Technology Hub at Tec de Monterrey." />
   <title>Orbita — Sign Up</title>
-  
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap" rel="stylesheet" />
-  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='signup.css') }}" />
 </head>
 <body>
 
   <main class="signup-layout">
-    
-    <section class="signup-visuals" aria-labelledby="brand-headline">
+
+    <!-- ── Left branding panel ── -->
+    <section class="signup-visuals" aria-hidden="true">
       <header class="signup-brand">
         <span class="brand-name">orbit<span>a</span></span>
       </header>
-
       <div class="visuals-content">
-        <h2 id="brand-headline" class="brand-title">Join the Hub.</h2>
+        <h2 class="brand-title">Join the Hub.</h2>
         <p class="brand-tagline">Create your profile to access humanoid project workspaces, manage tasks, and track system builds.</p>
-        
-        <div class="orbit-wrap" aria-hidden="true">
+        <div class="orbit-wrap">
           <div class="o-ring o-ring-1"></div>
           <div class="o-ring o-ring-2"></div>
           <div class="o-center">
@@ -33,6 +29,7 @@
       </div>
     </section>
 
+    <!-- ── Right form panel ── -->
     <section class="signup-panel">
       <header class="tec-header">
         <div class="tec-logo-circle" aria-hidden="true">TEC</div>
@@ -45,35 +42,60 @@
       <h1 class="form-title">Create your account</h1>
       <p class="form-subtitle">Register your institutional workspace identity below.</p>
 
+      <!-- Error / success banner -->
+      <div id="formBanner" class="form-banner" aria-live="polite"></div>
+
       <form id="signupForm" novalidate>
+
+        <!-- Username -->
         <fieldset class="form-group">
           <label for="username" class="form-label">Username</label>
-          <input id="username" name="username" class="form-input" type="text" placeholder="e.g., a01234567" required />
+          <input id="username" name="username" class="form-input" type="text"
+                 placeholder="e.g., a01234567" autocomplete="username" required />
         </fieldset>
 
-        <fieldset class="form-group">
-          <label for="role" class="form-label">Workspace Role</label>
-          <select id="role" name="role" class="form-input select-input" required>
-            <option value="engineer">Systems Engineer</option>
-            <option value="researcher">Researcher</option>
-            <option value="student">Undergraduate Student</option>
-            <option value="admin">Project Administrator</option>
-          </select>
-        </fieldset>
-
+        <!-- Password -->
         <fieldset class="form-group">
           <label for="password" class="form-label">Password</label>
-          <input id="password" name="password" class="form-input" type="password" placeholder="••••••••••" required />
+          <div class="input-wrapper">
+            <input id="password" name="password" class="form-input" type="password"
+                   placeholder="••••••••••" autocomplete="new-password" required />
+            <button type="button" class="toggle-eye" data-target="password" aria-label="Show password">
+              <svg class="eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+          <!-- Strength meter -->
+          <div class="strength-bar" id="strengthBar">
+            <div class="strength-fill" id="strengthFill"></div>
+          </div>
+          <p class="strength-label" id="strengthLabel"></p>
+          <!-- Requirements checklist -->
+          <ul class="req-list" id="reqList">
+            <li class="req-item" id="req-len">At least 8 characters</li>
+            <li class="req-item" id="req-upper">One uppercase letter (A–Z)</li>
+            <li class="req-item" id="req-lower">One lowercase letter (a–z)</li>
+            <li class="req-item" id="req-num">One number (0–9)</li>
+            <li class="req-item" id="req-special">One special character (!@#$%…)</li>
+          </ul>
         </fieldset>
 
+        <!-- Confirm password -->
         <fieldset class="form-group">
           <label for="confirmPassword" class="form-label">Confirm Password</label>
-          <input id="confirmPassword" name="confirmPassword" class="form-input" type="password" placeholder="••••••••••" required />
+          <div class="input-wrapper">
+            <input id="confirmPassword" name="confirmPassword" class="form-input" type="password"
+                   placeholder="••••••••••" autocomplete="new-password" required />
+            <button type="button" class="toggle-eye" data-target="confirmPassword" aria-label="Show password">
+              <svg class="eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+          <p class="match-msg" id="matchMsg"></p>
         </fieldset>
 
-        <button type="submit" class="signup-btn">
-          Create Account
-        </button>
+        <button type="submit" class="signup-btn" id="signupBtn">Create Account</button>
+
       </form>
 
       <footer class="login-redirect-row">
@@ -83,6 +105,157 @@
 
   </main>
 
-  <script src="{{ url_for('static', filename='main.js') }}"></script>
+  <script>
+  (() => {
+    const form        = document.getElementById("signupForm");
+    const usernameEl  = document.getElementById("username");
+    const passwordEl  = document.getElementById("password");
+    const confirmEl   = document.getElementById("confirmPassword");
+    const strengthFill= document.getElementById("strengthFill");
+    const strengthLbl = document.getElementById("strengthLabel");
+    const matchMsg    = document.getElementById("matchMsg");
+    const banner      = document.getElementById("formBanner");
+    const submitBtn   = document.getElementById("signupBtn");
+
+    /* ── Show/hide password toggles ── */
+    document.querySelectorAll(".toggle-eye").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const input   = document.getElementById(btn.dataset.target);
+        const isText  = input.type === "text";
+        input.type    = isText ? "password" : "text";
+        btn.querySelector(".eye-show").style.display = isText ? ""     : "none";
+        btn.querySelector(".eye-hide").style.display = isText ? "none" : "";
+        btn.setAttribute("aria-label", isText ? "Show password" : "Hide password");
+      });
+    });
+
+    /* ── Password strength ── */
+    const LEVELS = [
+      { label: "",            color: "transparent", width: "0%" },
+      { label: "Weak",        color: "#ef4444",     width: "20%" },
+      { label: "Fair",        color: "#f97316",     width: "45%" },
+      { label: "Moderate",    color: "#eab308",     width: "65%" },
+      { label: "Strong",      color: "#22c55e",     width: "85%" },
+      { label: "Very Strong", color: "#16a34a",     width: "100%" },
+    ];
+
+    function checkStrength(pw) {
+      const tests = [
+        /(?=.*[a-z])/,          /* lowercase */
+        /(?=.*[A-Z])/,          /* uppercase */
+        /(?=.*\d)/,             /* number */
+        /(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])/,  /* special */
+      ];
+      let score = 0;
+      if (pw.length >= 8)  score++;
+      if (pw.length >= 12) score++;
+      tests.forEach(re => { if (re.test(pw)) score++; });
+      return Math.min(score, 5);
+    }
+
+    function updateReq(id, pass) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("req-ok",   pass);
+      el.classList.toggle("req-fail", !pass && passwordEl.value.length > 0);
+    }
+
+    passwordEl.addEventListener("input", () => {
+      const pw    = passwordEl.value;
+      const score = checkStrength(pw);
+      const lvl   = LEVELS[score];
+
+      strengthFill.style.width      = lvl.width;
+      strengthFill.style.background = lvl.color;
+      strengthLbl.textContent       = lvl.label;
+      strengthLbl.style.color       = lvl.color;
+
+      /* Requirement checklist */
+      updateReq("req-len",     pw.length >= 8);
+      updateReq("req-upper",   /[A-Z]/.test(pw));
+      updateReq("req-lower",   /[a-z]/.test(pw));
+      updateReq("req-num",     /\d/.test(pw));
+      updateReq("req-special", /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pw));
+
+      validateMatch();
+    });
+
+    /* ── Password match ── */
+    function validateMatch() {
+      const pw  = passwordEl.value;
+      const cfm = confirmEl.value;
+      if (!cfm) { matchMsg.textContent = ""; return true; }
+      if (pw === cfm) {
+        matchMsg.textContent = "Passwords match";
+        matchMsg.className   = "match-msg match-ok";
+        return true;
+      } else {
+        matchMsg.textContent = "Passwords do not match";
+        matchMsg.className   = "match-msg match-fail";
+        return false;
+      }
+    }
+
+    confirmEl.addEventListener("input", validateMatch);
+
+    /* ── Banner helpers ── */
+    function showBanner(msg, type) {
+      banner.textContent  = msg;
+      banner.className    = `form-banner banner-${type}`;
+    }
+    function clearBanner() {
+      banner.textContent = "";
+      banner.className   = "form-banner";
+    }
+
+    /* ── Form submission ── */
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner();
+
+      const username = usernameEl.value.trim();
+      const password = passwordEl.value;
+      const confirm  = confirmEl.value;
+
+      if (!username) { showBanner("Please enter a username.", "error"); return; }
+      if (checkStrength(password) < 3) {
+        showBanner("Password is too weak. Please meet the requirements below.", "error");
+        return;
+      }
+      if (password !== confirm) {
+        showBanner("Passwords do not match.", "error");
+        return;
+      }
+
+      submitBtn.disabled    = true;
+      submitBtn.textContent = "Creating account…";
+
+      try {
+        const res = await fetch("/api/signup", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showBanner("Account created! Redirecting to login…", "success");
+          setTimeout(() => { window.location.href = "/"; }, 1500);
+        } else {
+          showBanner(data.error || "Registration failed. Please try again.", "error");
+          submitBtn.disabled    = false;
+          submitBtn.textContent = "Create Account";
+        }
+      } catch (err) {
+        console.error("Signup error:", err);
+        showBanner("Network error. Please try again.", "error");
+        submitBtn.disabled    = false;
+        submitBtn.textContent = "Create Account";
+      }
+    });
+  })();
+  </script>
+
 </body>
 </html>
