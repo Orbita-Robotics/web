@@ -379,7 +379,7 @@ def add_bom_material(bom_id):
         qty        = float(data.get("quantity", 1))
         unit_price = float(data.get("unit_price", 0))
         base_payload = {
-            "bom_id":           bom_id,
+            "bom_id":           int(float(bom_id)),
             "product_name":     data.get("product_name"),
             "quantity":         qty,
             "unit_price":       unit_price,
