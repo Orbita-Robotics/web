@@ -282,7 +282,7 @@
     const cancelModalBtn = document.getElementById("cancelModalBtn");
 
     if (todoList) {
-      fetchTasks();
+      loadAllTasks();
 
       // Modal open / close helpers
       function openModal() {
@@ -299,10 +299,9 @@
       if (addTaskBtn)    addTaskBtn.addEventListener("click", openModal);
       if (closeModalX)   closeModalX.addEventListener("click", closeModal);
       if (cancelModalBtn) cancelModalBtn.addEventListener("click", closeModal);
-      // Click backdrop to close
       if (taskModal) taskModal.addEventListener("click", e => { if (e.target === taskModal) closeModal(); });
 
-      // Submit new task
+      // Submit new personal task
       if (modalForm) {
         modalForm.addEventListener("submit", async (e) => {
           e.preventDefault();
@@ -320,7 +319,7 @@
               headers: { "Content-Type": "application/json" },
               body:    JSON.stringify({ title, due_date: dueDate })
             });
-            if (res.ok) { closeModal(); fetchTasks(); }
+            if (res.ok) { closeModal(); loadAllTasks(); }
             else { alert("Could not save task. Please try again."); }
           } catch (err) {
             console.error("Task creation error:", err);
@@ -331,31 +330,52 @@
         });
       }
 
-      // Fetch and render the user's task list
-      async function fetchTasks() {
-        const res = await fetch("/api/tasks");
-        if (!res.ok) return;
-        const tasks = await res.json();
+      // Fetch personal tasks + project tasks and render them together
+      async function loadAllTasks() {
+        const [tasksRes, projectsRes] = await Promise.all([
+          fetch("/api/tasks"),
+          fetch("/api/projects")
+        ]);
 
-        if (taskBadge) taskBadge.innerText = `${tasks.length} Task${tasks.length !== 1 ? "s" : ""}`;
+        const personalTasks = tasksRes.ok ? await tasksRes.json() : [];
+        const projects      = projectsRes.ok ? await projectsRes.json() : [];
+
+        const projectGroups = projects
+          .filter(p => p.project_tasks && p.project_tasks.length > 0)
+          .map(p => ({ title: p.title, tasks: p.project_tasks }));
+
+        const totalCount = personalTasks.length +
+          projectGroups.reduce((s, g) => s + g.tasks.length, 0);
+
+        if (taskBadge) taskBadge.innerText = `${totalCount} Task${totalCount !== 1 ? "s" : ""}`;
         todoList.innerHTML = "";
 
-        tasks.forEach(task => {
+        if (totalCount === 0) {
+          const empty = document.createElement("li");
+          empty.style.cssText = "color:var(--text-3); font-size:13px; padding:8px 0; font-style:italic; list-style:none;";
+          empty.innerText = "No tasks yet. Add a personal task below.";
+          todoList.appendChild(empty);
+          return;
+        }
+
+        // ── Personal tasks (with checkbox) ──
+        personalTasks.forEach(task => {
           const li = document.createElement("li");
           li.className = "todo-item";
-
-          const isChecked = task.completed ? "checked" : "";
-          const labelStyle = task.completed ? "text-decoration: line-through; opacity: 0.6;" : "";
+          const isChecked  = task.completed ? "checked" : "";
+          const labelStyle = task.completed ? "text-decoration:line-through; opacity:0.6;" : "";
 
           li.innerHTML = `
             <input type="checkbox" id="task_${task.id}" ${isChecked} />
             <label for="task_${task.id}" style="${labelStyle}">
               <span class="task-title">${task.title}</span>
-              <span class="task-meta">${task.due_date}</span>
+              <span class="task-meta" style="display:flex; align-items:center; gap:6px;">
+                ${task.due_date}
+                <span style="background:#e2e8f0; color:#64748b; padding:1px 6px; border-radius:10px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; flex-shrink:0;">Personal</span>
+              </span>
             </label>
           `;
 
-          // Toggle completed state
           li.querySelector("input").addEventListener("change", async (e) => {
             await fetch(`/api/tasks/${task.id}`, {
               method:  "PUT",
@@ -363,10 +383,35 @@
               body:    JSON.stringify({ completed: e.target.checked })
             });
             li.querySelector("label").style.cssText =
-              e.target.checked ? "text-decoration: line-through; opacity: 0.6;" : "";
+              e.target.checked ? "text-decoration:line-through; opacity:0.6;" : "";
           });
 
           todoList.appendChild(li);
+        });
+
+        // ── Project tasks (read-only, labelled with project name) ──
+        const fmt = d => d
+          ? new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
+          : "—";
+
+        projectGroups.forEach(group => {
+          group.tasks.forEach(task => {
+            const li = document.createElement("li");
+            li.className = "todo-item";
+
+            li.innerHTML = `
+              <span style="width:14px; height:14px; border-radius:3px; background:#2b6cb0; flex-shrink:0; display:inline-block; margin-top:2px;"></span>
+              <div style="flex:1; min-width:0;">
+                <span class="task-title">${task.title}</span>
+                <span class="task-meta" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  ${fmt(task.start_date)} → ${fmt(task.end_date)}
+                  <span style="background:#dbeafe; color:#1d4ed8; padding:1px 6px; border-radius:10px; font-size:10px; font-weight:700; white-space:nowrap; max-width:120px; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;" title="${group.title}">${group.title}</span>
+                </span>
+              </div>
+            `;
+
+            todoList.appendChild(li);
+          });
         });
       }
     }
