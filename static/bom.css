@@ -54,7 +54,39 @@
     font-weight: 600; 
 }
 
-.price-usd { 
-    color: #64748b; 
-    font-size: 11px; 
+.price-usd {
+    color: #64748b;
+    font-size: 11px;
+}
+
+/* Status badges — matching xlsx purchasing format */
+.status-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.status-badge.status-purchased,
+.status-badge.status-comprado,
+.status-badge.status-entregado {
+    background: #dcfce7;
+    color: #15803d;
+}
+.status-badge.status-en-proceso {
+    background: #fef9c3;
+    color: #a16207;
+}
+.status-badge.status-no-hay-stock {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+.status-badge.status-compra-plummer {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+.status-badge.status-— {
+    background: #f1f5f9;
+    color: #94a3b8;
 }

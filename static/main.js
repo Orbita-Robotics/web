@@ -568,203 +568,278 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ========================================================================
-     7. BOM & MATERIALS ENGINE (Live Currency + Tagging)
-     ======================================================================== */
-  const bomMainCanvas = document.getElementById("bomMainCanvas");
+   7. BOM & MATERIALS ENGINE
+   ======================================================================== */
+const bomMainCanvas = document.getElementById("bomMainCanvas");
 
   if (bomMainCanvas) {
-    let currentExchangeRateMXN = 17.00; // Fallback rate
-    const projectSelector = document.getElementById("bomProjectSelector");
-    const bomListContainer = document.getElementById("bomListContainer");
+  let currentBomsData = [];
+  const projectSelector  = document.getElementById("bomProjectSelector");
+  const bomListContainer = document.getElementById("bomListContainer");
+  const matModal  = document.getElementById("materialModal");
+  const matForm   = document.getElementById("materialForm");
+  const qtyInput   = document.getElementById("matQty");
+  const priceInput = document.getElementById("matPrice");
 
-    // 1. Fetch live currency rates from free public API
-    async function fetchLiveCurrency() {
-      try {
-        const res = await fetch('https://open.er-api.com/v6/latest/USD');
-        const data = await res.json();
-        currentExchangeRateMXN = data.rates.MXN;
-        document.getElementById("liveExchangeRate").innerText = `Live Rate: 1 USD = $${currentExchangeRateMXN.toFixed(2)} MXN`;
-      } catch (err) {
-        console.error("Failed to fetch currency:", err);
-        document.getElementById("liveExchangeRate").innerText = `Using fallback rate: 1 USD = $17.00 MXN`;
-      }
+  // ── Live exchange rate (display only) ──────────────────────────────────────
+  async function fetchLiveCurrency() {
+    try {
+      const res  = await fetch('https://open.er-api.com/v6/latest/USD');
+      const data = await res.json();
+      document.getElementById("liveExchangeRate").innerText =
+        `Live Rate: 1 USD = $${data.rates.MXN.toFixed(2)} MXN`;
+    } catch {
+      document.getElementById("liveExchangeRate").innerText =
+        `Using fallback rate: 1 USD = $17.00 MXN`;
     }
+  }
 
-    async function initBomPage() {
-      await fetchLiveCurrency();
-      try {
-        // Change from /api/my-projects to /api/projects to pull ALL projects from the DB
-        const res = await fetch('/api/projects');
-        const data = await res.json();
-        
-        projectSelector.innerHTML = '<option value="">-- Select Project to View BOMs --</option>';
-        
-        // Safely extract the array regardless of how the Python backend formats it
-        const projectsList = Array.isArray(data) ? data : (data.projects || []);
-        
-        if (projectsList.length > 0) {
-          projectsList.forEach(p => {
-            projectSelector.innerHTML += `<option value="${p.id}">${p.title}</option>`;
-          });
-        } else {
-          projectSelector.innerHTML = '<option value="">No projects found in database.</option>';
-        }
-      } catch (e) { 
-        console.error("Error loading projects for BOM", e); 
-        projectSelector.innerHTML = '<option value="">Error loading projects.</option>';
-      }
+  // ── MXN auto-calculator ────────────────────────────────────────────────────
+  function calculateTotals() {
+    const total = (parseFloat(qtyInput.value) || 0) * (parseFloat(priceInput.value) || 0);
+    document.getElementById("calcTotal").innerText = `$${total.toFixed(2)} MXN`;
+  }
+  [qtyInput, priceInput].forEach(el => el.addEventListener("input", calculateTotals));
+
+  // ── Modal helpers ──────────────────────────────────────────────────────────
+  function openMaterialModal() {
+    matModal.classList.add("is-active");
+    matModal.style.display = "flex";
+  }
+  function closeMaterialModal() {
+    matModal.classList.remove("is-active");
+    matModal.style.display = "none";
+    document.getElementById("matEditId").value = "";
+  }
+
+  document.getElementById("closeMatModal").addEventListener("click", closeMaterialModal);
+  document.getElementById("cancelMatBtn").addEventListener("click", closeMaterialModal);
+  matModal.addEventListener("click", e => { if (e.target === matModal) closeMaterialModal(); });
+
+  // ── Open modal for ADD ─────────────────────────────────────────────────────
+  function openAddModal(bomId) {
+    document.getElementById("matEditId").value  = "";
+    document.getElementById("matBomId").value   = bomId;
+    matForm.reset();
+    document.getElementById("matStatus").value  = "En proceso";
+    document.getElementById("matModalTitle").innerText  = "Add Material Option";
+    document.getElementById("matSubmitBtn").innerText   = "Save Material";
+    calculateTotals();
+    openMaterialModal();
+  }
+
+  // ── Open modal for EDIT ────────────────────────────────────────────────────
+  function openEditModal(matId) {
+    let material = null;
+    for (const bom of currentBomsData) {
+      material = (bom.bom_materials || []).find(m => String(m.id) === String(matId));
+      if (material) break;
     }
+    if (!material) return;
 
-    // 3. Render BOMs when a project is selected
-    projectSelector.addEventListener("change", async (e) => {
-      const projId = e.target.value;
-      if (!projId) { bomListContainer.innerHTML = ""; return; }
-      
-      bomListContainer.innerHTML = `<p style="text-align:center;">Loading BOMs...</p>`;
-      
-      try {
-        // Fetch existing BOMs
-        const res = await fetch(`/api/projects/${projId}/boms`);
-        const boms = await res.json();
-        
-        if (boms.length === 0) {
-          // Auto-create a default BOM for this project if none exists
-          const createRes = await fetch(`/api/projects/${projId}/boms`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ name: "Master Production BOM" })
-          });
-          const newBom = await createRes.json();
-          renderBoms([ { ...newBom, bom_materials: [] } ]);
-        } else {
-          renderBoms(boms);
-        }
-      } catch (err) { console.error(err); }
-    });
+    document.getElementById("matEditId").value       = material.id;
+    document.getElementById("matBomId").value        = material.bom_id;
+    document.getElementById("matName").value         = material.product_name || "";
+    document.getElementById("matCategory").value     = material.tag || "";
+    document.getElementById("matQty").value          = material.quantity || 1;
+    document.getElementById("matPrice").value        = material.unit_price || "";
+    document.getElementById("matStatus").value       = material.original_currency || "En proceso";
+    document.getElementById("matLink").value         = material.supplier_link || "";
+    document.getElementById("matQuoteLink").value    = material.quote_link || "";
+    document.getElementById("matJustification").value = material.justification || "";
+    document.getElementById("matModalTitle").innerText = "Edit Material";
+    document.getElementById("matSubmitBtn").innerText  = "Save Changes";
+    calculateTotals();
+    openMaterialModal();
+  }
 
-    // 4. Draw the BOM Tables
-    function renderBoms(boms) {
-      bomListContainer.innerHTML = "";
-      boms.forEach(bom => {
-        let rowsHtml = "";
-        
-        // Group materials by tag for easy comparison
-        if (bom.bom_materials && bom.bom_materials.length > 0) {
-            // Sort by tag alphabetically to group them together
-            const sortedMats = bom.bom_materials.sort((a,b) => a.tag.localeCompare(b.tag));
-            
-            sortedMats.forEach(mat => {
-                rowsHtml += `
-                <tr>
-                    <td><span class="tag-badge">${mat.tag}</span></td>
-                    <td><strong>${mat.product_name}</strong></td>
-                    <td>${mat.quantity}</td>
-                    <td>
-                      <div class="price-mxn">$${mat.mxn_total.toFixed(2)} MXN</div>
-                      <div class="price-usd">$${mat.usd_total.toFixed(2)} USD</div>
-                    </td>
-                    <td>${mat.supplier_link ? `<a href="${mat.supplier_link}" target="_blank" style="color:#0ea5e9; text-decoration:none;">View Link ↗</a>` : '-'}</td>
-                    <td><button class="del-mat-btn" data-id="${mat.id}" style="color:red; background:none; border:none; cursor:pointer;">&times; Remove</button></td>
-                </tr>`;
-            });
-        } else {
-            rowsHtml = `<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">No materials added to this BOM yet.</td></tr>`;
-        }
+  // ── Delegated clicks (add / edit / delete) ─────────────────────────────────
+  bomListContainer.addEventListener("click", e => {
+    const addBtn = e.target.closest(".add-mat-trigger");
+    if (addBtn) { openAddModal(addBtn.getAttribute("data-bom-id")); return; }
 
-        const bomCard = `
-          <div class="bom-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <h2 style="margin:0; font-size:18px;">${bom.name}</h2>
-              <button class="add-mat-trigger" data-bom-id="${bom.id}" style="background:#0ea5e9; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold;">+ Add Material Option</button>
-            </div>
+    const editBtn = e.target.closest(".edit-mat-btn");
+    if (editBtn) { openEditModal(editBtn.getAttribute("data-id")); return; }
+
+    const delBtn = e.target.closest(".del-mat-btn");
+    if (delBtn && confirm("Remove this material?")) {
+      fetch(`/api/materials/${delBtn.getAttribute("data-id")}`, { method: "DELETE" })
+        .then(() => projectSelector.dispatchEvent(new Event("change")));
+    }
+  });
+
+  // ── Form submit (add & edit) ───────────────────────────────────────────────
+  matForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const matEditId  = document.getElementById("matEditId").value;
+    const bomId      = document.getElementById("matBomId").value;
+    const qty        = parseFloat(qtyInput.value)   || 0;
+    const unitPrice  = parseFloat(priceInput.value) || 0;
+
+    const payload = {
+      product_name:  document.getElementById("matName").value.trim(),
+      category:      document.getElementById("matCategory").value.trim() || null,
+      quantity:      qty,
+      unit_price:    unitPrice,
+      mxn_total:     parseFloat((qty * unitPrice).toFixed(4)),
+      status:        document.getElementById("matStatus").value,
+      supplier_link: document.getElementById("matLink").value.trim()      || null,
+      quote_link:    document.getElementById("matQuoteLink").value.trim() || null,
+      justification: document.getElementById("matJustification").value.trim() || null,
+    };
+
+    const submitBtn = document.getElementById("matSubmitBtn");
+    const origText  = submitBtn.innerText;
+    submitBtn.innerText  = "Saving...";
+    submitBtn.disabled   = true;
+
+    try {
+      const url    = matEditId ? `/api/materials/${matEditId}` : `/api/boms/${bomId}/materials`;
+      const method = matEditId ? "PUT" : "POST";
+      const res    = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        closeMaterialModal();
+        projectSelector.dispatchEvent(new Event("change"));
+      } else {
+        const err = await res.json();
+        alert("Error saving material: " + err.error);
+      }
+    } catch (err) {
+      console.error("Material save error:", err);
+    } finally {
+      submitBtn.innerText = origText;
+      submitBtn.disabled  = false;
+    }
+  });
+
+  // ── Render BOM tables ──────────────────────────────────────────────────────
+  function renderBoms(boms) {
+    currentBomsData = boms;
+    bomListContainer.innerHTML = "";
+
+    boms.forEach(bom => {
+      let rowsHtml = "";
+
+      if (bom.bom_materials && bom.bom_materials.length > 0) {
+        const sorted = [...bom.bom_materials].sort((a, b) =>
+          (a.product_name || "").localeCompare(b.product_name || ""));
+
+        sorted.forEach(mat => {
+          const unitFmt  = (mat.unit_price  || 0).toFixed(2);
+          const totalFmt = (mat.mxn_total   || 0).toFixed(2);
+          const statusVal  = mat.original_currency || "—";
+          const statusSlug = statusVal.toLowerCase().replace(/\s+/g, "-");
+          const isUrl = mat.supplier_link && mat.supplier_link.startsWith("http");
+          const purchaseCell = isUrl
+            ? `<a href="${mat.supplier_link}" target="_blank" style="color:#0ea5e9; text-decoration:none;">View ↗</a>`
+            : (mat.supplier_link || "—");
+          const quoteCell = mat.quote_link
+            ? `<a href="${mat.quote_link}" target="_blank" style="color:#0ea5e9; text-decoration:none;">PDF ↗</a>`
+            : "—";
+
+          rowsHtml += `
+          <tr>
+            <td><strong>${mat.product_name || "—"}</strong></td>
+            <td style="text-align:center;">${mat.quantity}</td>
+            <td>$${unitFmt}</td>
+            <td><strong style="color:#16a34a;">$${totalFmt} MXN</strong></td>
+            <td>${purchaseCell}</td>
+            <td>${quoteCell}</td>
+            <td>${mat.tag ? `<span class="tag-badge">${mat.tag}</span>` : "—"}</td>
+            <td><span class="status-badge status-${statusSlug}">${statusVal}</span></td>
+            <td style="max-width:180px; font-size:11px; color:#64748b;">${mat.justification || "—"}</td>
+            <td style="white-space:nowrap;">
+              <button class="edit-mat-btn" data-id="${mat.id}" style="background:#475569; border:none; color:#fff; font-size:11px; font-weight:700; padding:4px 10px; border-radius:4px; cursor:pointer; margin-right:4px;">✎ Edit</button>
+              <button class="del-mat-btn"  data-id="${mat.id}" style="background:#ef4444; border:none; color:#fff; font-size:11px; font-weight:700; padding:4px 8px;  border-radius:4px; cursor:pointer;">&times;</button>
+            </td>
+          </tr>`;
+        });
+      } else {
+        rowsHtml = `<tr><td colspan="10" style="text-align:center; padding:24px; color:#64748b; font-style:italic;">No materials added yet. Click "+ Add Material" to begin.</td></tr>`;
+      }
+
+      bomListContainer.insertAdjacentHTML("beforeend", `
+        <div class="bom-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 style="margin:0; font-size:18px;">${bom.name}</h2>
+            <button class="add-mat-trigger" data-bom-id="${bom.id}"
+              style="background:#0ea5e9; color:#fff; border:none; padding:8px 18px; border-radius:6px; cursor:pointer; font-weight:700;">
+              + Add Material
+            </button>
+          </div>
+          <div style="overflow-x:auto;">
             <table class="material-table">
-              <thead><tr><th>Comparison Tag</th><th>Product / Supplier</th><th>Qty</th><th>Total Estimated Price</th><th>Link</th><th>Action</th></tr></thead>
+              <thead><tr>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Unit Price (MXN)</th>
+                <th>Total Price</th>
+                <th>Purchase Link / Supplier</th>
+                <th>Quote PDF</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Justification</th>
+                <th>Actions</th>
+              </tr></thead>
               <tbody>${rowsHtml}</tbody>
             </table>
           </div>
-        `;
-        bomListContainer.insertAdjacentHTML('beforeend', bomCard);
-      });
-    }
-
-    // 5. Material Modal & Auto-Calculator
-    const matModal = document.getElementById("materialModal");
-    const matForm = document.getElementById("materialForm");
-    
-    // Calculator variables
-    const qtyInput = document.getElementById("matQty");
-    const currInput = document.getElementById("matCurrency");
-    const priceInput = document.getElementById("matPrice");
-    let finalMxn = 0; let finalUsd = 0;
-
-    function calculateTotals() {
-      const qty = parseFloat(qtyInput.value) || 0;
-      const price = parseFloat(priceInput.value) || 0;
-      const currency = currInput.value;
-      const baseTotal = qty * price;
-
-      if (currency === "USD") {
-        finalUsd = baseTotal;
-        finalMxn = baseTotal * currentExchangeRateMXN;
-      } else {
-        finalMxn = baseTotal;
-        finalUsd = baseTotal / currentExchangeRateMXN;
-      }
-
-      document.getElementById("calcMxn").innerText = `$${finalMxn.toFixed(2)}`;
-      document.getElementById("calcUsd").innerText = `$${finalUsd.toFixed(2)}`;
-    }
-
-    // Recalculate on any keystroke/change
-    [qtyInput, currInput, priceInput].forEach(el => el.addEventListener("input", calculateTotals));
-
-    // Open Modal
-    bomListContainer.addEventListener("click", (e) => {
-      if (e.target.classList.contains("add-mat-trigger")) {
-        document.getElementById("matBomId").value = e.target.getAttribute("data-bom-id");
-        matForm.reset();
-        calculateTotals();
-        matModal.style.display = "flex";
-      }
-      
-      // Delete Material
-      if (e.target.classList.contains("del-mat-btn")) {
-        if(confirm("Remove this material option?")) {
-          fetch(`/api/materials/${e.target.getAttribute("data-id")}`, { method: 'DELETE' })
-            .then(() => projectSelector.dispatchEvent(new Event('change'))); // Refresh table
-        }
-      }
+        </div>
+      `);
     });
-
-    // Close Modal
-    document.getElementById("closeMatModal").addEventListener("click", () => matModal.style.display = "none");
-
-    // Submit Material
-    matForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const bomId = document.getElementById("matBomId").value;
-      
-      const payload = {
-        tag: document.getElementById("matTag").value.trim(),
-        product_name: document.getElementById("matName").value.trim(),
-        quantity: parseInt(qtyInput.value),
-        original_currency: currInput.value,
-        unit_price: parseFloat(priceInput.value),
-        mxn_total: finalMxn,
-        usd_total: finalUsd,
-        supplier_link: document.getElementById("matLink").value.trim()
-      };
-
-      await fetch(`/api/boms/${bomId}/materials`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      matModal.style.display = "none";
-      projectSelector.dispatchEvent(new Event('change')); // Refresh table
-    });
-
-    // Fire it up
-    initBomPage();
   }
+
+  // ── Load BOMs on project change ────────────────────────────────────────────
+  projectSelector.addEventListener("change", async e => {
+    const projId = e.target.value;
+    if (!projId) { bomListContainer.innerHTML = ""; return; }
+
+    bomListContainer.innerHTML = `<p style="text-align:center; padding:40px; color:#64748b;">Loading BOMs...</p>`;
+
+    try {
+      const res  = await fetch(`/api/projects/${projId}/boms`);
+      const boms = await res.json();
+
+      if (boms.length === 0) {
+        const createRes = await fetch(`/api/projects/${projId}/boms`, {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ name: "Master Production BOM" })
+        });
+        renderBoms([{ ...(await createRes.json()), bom_materials: [] }]);
+      } else {
+        renderBoms(boms);
+      }
+    } catch (err) {
+      console.error("BOM load error:", err);
+      bomListContainer.innerHTML = `<p style="color:#ef4444; text-align:center; padding:20px;">Error loading BOMs.</p>`;
+    }
+  });
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  async function initBomPage() {
+    await fetchLiveCurrency();
+    try {
+      const res  = await fetch("/api/projects");
+      const data = await res.json();
+      projectSelector.innerHTML = '<option value="">— Select Project to View BOMs —</option>';
+      const list = Array.isArray(data) ? data : (data.projects || []);
+      if (list.length > 0) {
+        list.forEach(p => {
+          projectSelector.innerHTML += `<option value="${p.id}">${p.title}</option>`;
+        });
+      } else {
+        projectSelector.innerHTML = '<option value="">No projects found.</option>';
+      }
+    } catch {
+      projectSelector.innerHTML = '<option value="">Error loading projects.</option>';
+    }
+  }
+
+  initBomPage();
+}

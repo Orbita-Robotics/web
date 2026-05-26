@@ -334,31 +334,67 @@ def manage_project_boms(project_id):
 
 @app.route('/api/boms/<bom_id>/materials', methods=['POST'])
 def add_bom_material(bom_id):
-    """Add a new material option to a specific BOM"""
+    """Add a new material to a BOM, matching the xlsx purchasing format."""
     try:
         data = request.json
-        payload = {
-            "bom_id": bom_id,
-            "tag": data.get("tag"),
-            "product_name": data.get("product_name"),
-            "quantity": data.get("quantity", 1),
-            "original_currency": data.get("original_currency"),
-            "unit_price": data.get("unit_price"),
-            "mxn_total": data.get("mxn_total"),
-            "usd_total": data.get("usd_total"),
-            "supplier_link": data.get("supplier_link")
+        qty        = float(data.get("quantity", 1))
+        unit_price = float(data.get("unit_price", 0))
+        base_payload = {
+            "bom_id":           bom_id,
+            "product_name":     data.get("product_name"),
+            "quantity":         qty,
+            "unit_price":       unit_price,
+            "mxn_total":        round(qty * unit_price, 4),
+            "supplier_link":    data.get("supplier_link") or None,
+            "tag":              data.get("category") or None,
+            "original_currency": data.get("status") or None,
         }
-        res = supabase.table('bom_materials').insert(payload).execute()
+        # quote_link / justification require new DB columns — fall back gracefully
+        extended = {k: v for k, v in {
+            "quote_link":   data.get("quote_link")   or None,
+            "justification": data.get("justification") or None,
+        }.items() if v is not None}
+        try:
+            res = supabase.table('bom_materials').insert({**base_payload, **extended}).execute()
+        except Exception:
+            res = supabase.table('bom_materials').insert(base_payload).execute()
         return jsonify(res.data[0]), 201
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@app.route('/api/materials/<material_id>', methods=['DELETE'])
-def delete_bom_material(material_id):
-    """Remove a material from the BOM"""
+@app.route('/api/materials/<material_id>', methods=['DELETE', 'PUT'])
+def manage_bom_material(material_id):
+    """Delete or update a single BOM material row."""
+    if request.method == 'DELETE':
+        try:
+            supabase.table('bom_materials').delete().eq('id', material_id).execute()
+            return jsonify({"message": "Deleted"}), 200
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    # PUT — edit existing material
     try:
-        supabase.table('bom_materials').delete().eq('id', material_id).execute()
-        return jsonify({"message": "Deleted"}), 200
+        data = request.json
+        qty        = float(data.get("quantity", 1))
+        unit_price = float(data.get("unit_price", 0))
+        base_payload = {
+            "product_name":      data.get("product_name"),
+            "quantity":          qty,
+            "unit_price":        unit_price,
+            "mxn_total":         round(qty * unit_price, 4),
+            "supplier_link":     data.get("supplier_link") or None,
+            "tag":               data.get("category") or None,
+            "original_currency": data.get("status") or None,
+        }
+        extended = {k: v for k, v in {
+            "quote_link":    data.get("quote_link")    or None,
+            "justification": data.get("justification") or None,
+        }.items() if v is not None}
+        try:
+            res = supabase.table('bom_materials').update({**base_payload, **extended}).eq('id', material_id).execute()
+        except Exception:
+            res = supabase.table('bom_materials').update(base_payload).eq('id', material_id).execute()
+        return jsonify(res.data[0]), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     
