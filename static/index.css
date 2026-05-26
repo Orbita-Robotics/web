@@ -100,6 +100,7 @@ a { text-decoration: none; }
   display: flex;
   align-items: center;
   gap: 16px;
+  position: relative;  /* anchor for the profile panel */
 }
 
 .icon-btn {
@@ -110,14 +111,123 @@ a { text-decoration: none; }
 }
 .icon-btn:hover { background: var(--bg); }
 
-.user-profile .avatar {
+/* Avatar button */
+.user-profile-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.user-profile-btn:hover { transform: scale(1.08); }
+
+.avatar {
   width: 36px; height: 36px;
   border-radius: 50%;
   background: var(--navy-mid);
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px var(--border);
-  cursor: pointer;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.03em;
+  user-select: none;
 }
+
+/* ── Profile dropdown panel ── */
+.profile-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 240px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 40px -6px rgba(0,40,85,0.18);
+  z-index: 500;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.97);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.profile-panel.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.profile-panel-top {
+  background: var(--navy);
+  padding: 20px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-panel-avatar-lg {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  background: var(--navy-mid);
+  border: 2px solid rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+.profile-panel-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.3;
+}
+
+.profile-panel-role {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--navy-mid);
+  background: rgba(255,255,255,0.15);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.profile-panel-body {
+  padding: 8px;
+}
+
+.profile-panel-logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+.profile-panel-logout:hover { background: #fff5f5; }
 
 /* ════════════════════════════════
    DASHBOARD GRID LAYOUT

@@ -1,5 +1,43 @@
 document.addEventListener("DOMContentLoaded", () => {
-  
+
+  /* ========================================================================
+     0. PROFILE PANEL & LOGOUT  (runs on every page)
+     ======================================================================== */
+  const avatarBtn    = document.getElementById("navAvatarBtn");
+  const profilePanel = document.getElementById("profilePanel");
+  const logoutBtn    = document.getElementById("logoutBtn");
+
+  if (avatarBtn && profilePanel) {
+    avatarBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = profilePanel.classList.toggle("open");
+      avatarBtn.setAttribute("aria-expanded", isOpen);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!profilePanel.contains(e.target) && e.target !== avatarBtn) {
+        profilePanel.classList.remove("open");
+        avatarBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        profilePanel.classList.remove("open");
+        avatarBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        await fetch("/api/logout", { method: "POST" });
+      } catch (_) { /* ignore network errors — redirect anyway */ }
+      window.location.href = "/";
+    });
+  }
+
   /* ========================================================================
      1. LOGIN FLOW (Runs only on login.html)
      ======================================================================== */

@@ -141,6 +141,7 @@ def api_login():
         # 3. Success! Set secure HTTP-only cookie
         session['user_id'] = user['id']
         session['username'] = user['username']
+        session['role'] = user.get('role', 'Member')
         return jsonify({"message": "Login successful"}), 200
     else:
         return jsonify({"error": "Invalid username or password"}), 401

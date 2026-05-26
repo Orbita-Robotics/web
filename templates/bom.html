@@ -21,11 +21,31 @@
       <ul>
         <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
         <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
-        <li><a href="/bom"><span class="icon">⚙</span> BOM & Materials</a></li>
+        <li><a href="/bom" class="active"><span class="icon">⚙</span> BOM & Materials</a></li>
         <li><a href="/resources"><span class="icon">📄</span> Resources</a></li>
-        <li><a href="/team" class="active"><span class="icon">👥</span> Team Workspace</a></li>
+        <li><a href="/team"><span class="icon">👥</span> Team Workspace</a></li>
       </ul>
     </nav>
+    <div class="user-actions">
+      <button class="user-profile-btn" id="navAvatarBtn" aria-label="User Profile" aria-expanded="false">
+        <div class="avatar">{{ (session.get('username','U')[:2]).upper() }}</div>
+      </button>
+      <div class="profile-panel" id="profilePanel" aria-hidden="true">
+        <div class="profile-panel-top">
+          <div class="profile-panel-avatar-lg">{{ (session.get('username','U')[:2]).upper() }}</div>
+          <div>
+            <p class="profile-panel-name">{{ session.get('username', 'User') }}</p>
+            <span class="profile-panel-role">{{ session.get('role', 'Member') }}</span>
+          </div>
+        </div>
+        <div class="profile-panel-body">
+          <button class="profile-panel-logout" id="logoutBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
   </header>
 
   <main class="bom-container" id="bomMainCanvas">
