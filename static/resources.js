@@ -8,6 +8,7 @@
   /* ── State ── */
   let chart = null;
   let currentProjectId = null;
+  let currentPaper = null;        // paper currently shown in the detail modal
   let indexGroups = new Map(); // index string → [paper, …]
   let resizeAttached = false;
 
@@ -70,6 +71,25 @@
       addRelation:      $("addRelation"),
       addGeneralities:  $("addGeneralities"),
       addExamples:      $("addExamples"),
+
+      /* edit form modal */
+      editModal:         $("editArticleModal"),
+      editForm:          $("editArticleForm"),
+      editPaperId:       $("editPaperId"),
+      closeEditArticle:  $("closeEditArticle"),
+      closeEditArticle2: $("closeEditArticle2"),
+      editArticleBtn:    $("editArticleBtn"),
+      editIndex:         $("editIndex"),
+      editTitle:         $("editTitle"),
+      editLink:          $("editLink"),
+      editSummarize:     $("editSummarize"),
+      editProposal:      $("editProposal"),
+      editAdvantages:    $("editAdvantages"),
+      editDisadvantages: $("editDisadvantages"),
+      editIdea:          $("editIdea"),
+      editRelation:      $("editRelation"),
+      editGeneralities:  $("editGeneralities"),
+      editExamples:      $("editExamples"),
     };
 
     if (!el.projectSelector) return; // not on resources page
@@ -101,8 +121,17 @@
     el.closeAddArticle?.addEventListener("click",  () => closeModal(el.addModal));
     el.closeAddArticle2?.addEventListener("click", () => closeModal(el.addModal));
 
+    el.editArticleBtn?.addEventListener("click", () => {
+      if (currentPaper) {
+        closeModal(el.articleModal);
+        openEditModal(currentPaper);
+      }
+    });
+    el.closeEditArticle?.addEventListener("click",  () => closeModal(el.editModal));
+    el.closeEditArticle2?.addEventListener("click", () => closeModal(el.editModal));
+
     /* Close on overlay click */
-    [el.articleModal, el.selectModal, el.addModal].forEach(m => {
+    [el.articleModal, el.selectModal, el.addModal, el.editModal].forEach(m => {
       m?.addEventListener("click", e => { if (e.target === m) closeModal(m); });
     });
 
@@ -111,6 +140,7 @@
     });
 
     el.addForm?.addEventListener("submit", handleAddSubmit);
+    el.editForm?.addEventListener("submit", handleEditSubmit);
   }
 
   /* ────────────────────────────────────────────────────────────
@@ -462,6 +492,7 @@
   ──────────────────────────────────────────────────────────── */
   function openArticleModal(paper) {
     if (!paper || !el.articleModal) return;
+    currentPaper = paper;
 
     setText(el.viewIndex, paper.index || "");
     setText(el.viewTitle, paper.title || "Untitled paper");
@@ -562,9 +593,84 @@
   }
 
   /* ────────────────────────────────────────────────────────────
+     EDIT PAPER FORM
+  ──────────────────────────────────────────────────────────── */
+  function openEditModal(paper) {
+    if (!paper || !el.editModal) return;
+
+    el.editPaperId.value        = paper.id || "";
+    el.editIndex.value          = paper.index || "";
+    el.editTitle.value          = paper.title || "";
+    el.editLink.value           = paper.link  || "";
+    el.editSummarize.value      = paper.summarize    || "";
+    el.editProposal.value       = paper.proposal     || "";
+    el.editAdvantages.value     = fromList(paper.advantages);
+    el.editDisadvantages.value  = fromList(paper.disadvantages);
+    el.editIdea.value           = paper.idea         || "";
+    el.editRelation.value       = paper.relation     || "";
+    el.editGeneralities.value   = paper.generalities || "";
+    el.editExamples.value       = paper.examples     || "";
+
+    openModal(el.editModal);
+  }
+
+  async function handleEditSubmit(e) {
+    e.preventDefault();
+
+    const paperId = el.editPaperId?.value;
+    if (!paperId) { alert("Paper ID missing — cannot save."); return; }
+
+    const payload = {
+      index:         fieldVal(el.editIndex),
+      title:         fieldVal(el.editTitle),
+      link:          fieldVal(el.editLink)         || null,
+      summarize:     fieldVal(el.editSummarize)    || null,
+      proposal:      fieldVal(el.editProposal)     || null,
+      advantages:    toList(fieldVal(el.editAdvantages)),
+      disadvantages: toList(fieldVal(el.editDisadvantages)),
+      idea:          fieldVal(el.editIdea)         || null,
+      relation:      fieldVal(el.editRelation)     || null,
+      generalities:  fieldVal(el.editGeneralities) || null,
+      examples:      fieldVal(el.editExamples)     || null
+    };
+
+    if (!payload.index || !payload.title) {
+      alert("Index and Title are required fields.");
+      return;
+    }
+
+    const btn = $("submitEditArticle");
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+
+    try {
+      const res = await fetch(`/api/papers/${encodeURIComponent(paperId)}`, {
+        method:  "PUT",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body:    JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+
+      closeModal(el.editModal);
+      await loadPapers(currentProjectId);
+    } catch (err) {
+      console.error("[Resources] edit paper:", err);
+      alert("Failed to save changes: " + err.message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML =
+          `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save Changes`;
+      }
+    }
+  }
+
+  /* ────────────────────────────────────────────────────────────
      MODAL UTILITIES
   ──────────────────────────────────────────────────────────── */
-  const allModals = () => [el.articleModal, el.selectModal, el.addModal];
+  const allModals = () => [el.articleModal, el.selectModal, el.addModal, el.editModal];
 
   function openModal(modal) {
     if (!modal) {
@@ -651,6 +757,11 @@
   function toList(text) {
     if (!text) return [];
     return text.split("\n").map(s => s.trim()).filter(Boolean);
+  }
+
+  function fromList(arr) {
+    if (!arr || !arr.length) return "";
+    return arr.map(x => (x == null ? "" : typeof x === "object" ? JSON.stringify(x) : String(x))).join("\n");
   }
 
   function parseList(raw) {

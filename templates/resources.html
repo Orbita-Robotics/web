@@ -112,10 +112,16 @@
         <div class="paper-block main-block">
           <div class="paper-title-row">
             <h2 id="viewTitle" class="paper-title">Title</h2>
-            <a id="viewLink" href="#" target="_blank" rel="noopener" class="btn-read-paper">
-              Read Paper
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            </a>
+            <div style="display:flex; gap:8px; flex-shrink:0; align-items:center;">
+              <button id="editArticleBtn" class="btn-edit-paper">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Edit
+              </button>
+              <a id="viewLink" href="#" target="_blank" rel="noopener" class="btn-read-paper">
+                Read Paper
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
           </div>
 
           <div id="sec-summarize" class="field-block">
@@ -261,6 +267,99 @@
     </div>
   </div>
 
+
+  <!-- ════════════════════════════════════════════════════════════
+       EDIT PAPER MODAL
+  ════════════════════════════════════════════════════════════════ -->
+  <div id="editArticleModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card form-card">
+
+      <div class="modal-head form-head">
+        <div>
+          <p class="form-head-title">Edit Paper</p>
+          <p class="form-head-subtitle">Update any field and save. Index and Title are required.</p>
+        </div>
+        <button id="closeEditArticle" class="btn-close-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="editArticleForm" class="add-form">
+        <input type="hidden" id="editPaperId" />
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label class="form-label" for="editIndex">Index <span class="required-star">*</span></label>
+            <input type="text" id="editIndex" class="form-input" placeholder="e.g. 1, 1.2, 1.2.3" required />
+            <span class="form-hint">Defines hierarchy: 1 = category, 1.2 = sub, 1.2.3 = specific</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="editLink">Article URL</label>
+            <input type="url" id="editLink" class="form-input" placeholder="https://…" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editTitle">Title <span class="required-star">*</span></label>
+          <input type="text" id="editTitle" class="form-input" placeholder="Full article title" required />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editSummarize">Summary</label>
+          <textarea id="editSummarize" class="form-textarea" rows="3" placeholder="Brief summary of the article…"></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editProposal">Proposal</label>
+          <textarea id="editProposal" class="form-textarea" rows="3" placeholder="What does this article propose?"></textarea>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label class="form-label adv-label" for="editAdvantages">Advantages</label>
+            <textarea id="editAdvantages" class="form-textarea" rows="4" placeholder="One advantage per line…"></textarea>
+            <span class="form-hint">One item per line</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label dis-label" for="editDisadvantages">Disadvantages</label>
+            <textarea id="editDisadvantages" class="form-textarea" rows="4" placeholder="One disadvantage per line…"></textarea>
+            <span class="form-hint">One item per line</span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editIdea">Development Idea</label>
+          <textarea id="editIdea" class="form-textarea" rows="3" placeholder="Ideas derived from this paper…"></textarea>
+        </div>
+
+        <div class="form-divider"><span>Notes &amp; References</span></div>
+
+        <div class="form-field">
+          <label class="form-label" for="editRelation">Relation with other papers</label>
+          <textarea id="editRelation" class="form-textarea" rows="3" placeholder="How does this relate to other papers?"></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editGeneralities">Generalities</label>
+          <textarea id="editGeneralities" class="form-textarea" rows="3" placeholder="General notes…"></textarea>
+        </div>
+
+        <div class="form-divider"><span>Examples</span></div>
+
+        <div class="form-field">
+          <label class="form-label" for="editExamples">Examples</label>
+          <textarea id="editExamples" class="form-textarea" rows="3" placeholder="Implementation examples…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="closeEditArticle2" class="btn-cancel">Cancel</button>
+          <button type="submit" id="submitEditArticle" class="btn-submit">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Changes
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
 
   <script src="{{ url_for('static', filename='main.js') }}"></script>
   <script src="{{ url_for('static', filename='resources.js') }}"></script>

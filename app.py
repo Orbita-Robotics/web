@@ -564,6 +564,34 @@ def article_detail_page(paper_id):
         print(f"Error fetching article: {e}")
         return "Error loading article", 500
 
+@app.route('/api/papers/<int:paper_id>', methods=['PUT'])
+def update_paper(paper_id):
+    """Update an existing paper's fields."""
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    try:
+        data = request.json
+        payload = {
+            "index":         data.get("index"),
+            "title":         data.get("title"),
+            "link":          data.get("link"),
+            "summarize":     data.get("summarize"),
+            "proposal":      data.get("proposal"),
+            "advantages":    data.get("advantages", []),
+            "disadvantages": data.get("disadvantages", []),
+            "idea":          data.get("idea"),
+            "relation":      data.get("relation"),
+            "generalities":  data.get("generalities"),
+            "examples":      data.get("examples")
+        }
+        res = supabase.table('Paper_information').update(payload).eq('id', paper_id).execute()
+        if not res.data:
+            return jsonify({"error": "Paper not found"}), 404
+        return jsonify(res.data[0]), 200
+    except Exception as e:
+        print(f"Error updating paper {paper_id}:", e)
+        return jsonify({"error": str(e)}), 500
+
 @app.route('/api/article/<int:paper_id>', methods=['GET'])
 def get_article_api(paper_id):
     """API endpoint to get article data as JSON"""
