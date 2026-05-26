@@ -286,7 +286,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const editBtn = e.target.closest(".edit-project-trigger-btn");
       if (editBtn) {
         const projectId = editBtn.getAttribute("data-id");
-        await openEditProjectModal(projectId);
+        try {
+          await openEditProjectModal(projectId);
+        } catch (err) {
+          console.error("Error opening edit project modal:", err);
+        }
       }
     });
   }
@@ -484,6 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (editProjectModal) {
+      editProjectModal.classList.add("is-active");
       editProjectModal.style.display = "flex";
       editProjectModal.removeAttribute("aria-hidden");
     }
@@ -491,6 +496,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function closeEditModal() {
     if (editProjectModal) {
+      editProjectModal.classList.remove("is-active");
       editProjectModal.style.display = "none";
       editProjectModal.setAttribute("aria-hidden", "true");
     }
