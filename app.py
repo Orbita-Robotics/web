@@ -445,16 +445,16 @@ def resources_page():
         return redirect(url_for('route_login'))
     return render_template('resources.html')
 
-@app.route('/api/projects/<project_id>/papers', methods=['GET', 'POST'])
+@app.route('/api/projects/<project_id>/papers', methods=['GET', 'POST', 'PUT'])
 def manage_papers(project_id):
-    """Fetch all articles for a project, or create a new article node"""
+    """Fetch all articles for a project, create a new one, or update an existing one."""
     if request.method == 'GET':
         try:
             res = supabase.table('Paper_information').select('*').eq('project_id', project_id).execute()
             return jsonify(res.data), 200
         except Exception as e:
             return jsonify({"error": str(e)}), 500
-            
+
     if request.method == 'POST':
         try:
             data = request.json
@@ -465,8 +465,8 @@ def manage_papers(project_id):
                 "summarize": data.get("summarize"),
                 "link": data.get("link"),
                 "proposal": data.get("proposal"),
-                "advantages": data.get("advantages", []),  # JSON Array
-                "disadvantages": data.get("disadvantages", []),  # JSON Array
+                "advantages": data.get("advantages", []),
+                "disadvantages": data.get("disadvantages", []),
                 "idea": data.get("idea"),
                 "relation": data.get("relation"),
                 "generalities": data.get("generalities"),
@@ -477,33 +477,38 @@ def manage_papers(project_id):
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-@app.route('/api/papers/<int:paper_id>', methods=['PUT'])
-def update_paper(paper_id):
-    """Update an existing paper's fields."""
-    if 'user_id' not in session:
-        return jsonify({"error": "Unauthorized"}), 401
-    try:
-        data = request.json
-        payload = {
-            "index":         data.get("index"),
-            "title":         data.get("title"),
-            "link":          data.get("link"),
-            "summarize":     data.get("summarize"),
-            "proposal":      data.get("proposal"),
-            "advantages":    data.get("advantages", []),
-            "disadvantages": data.get("disadvantages", []),
-            "idea":          data.get("idea"),
-            "relation":      data.get("relation"),
-            "generalities":  data.get("generalities"),
-            "examples":      data.get("examples")
-        }
-        res = supabase.table('Paper_information').update(payload).eq('id', paper_id).execute()
-        if not res.data:
-            return jsonify({"error": "Paper not found"}), 404
-        return jsonify(res.data[0]), 200
-    except Exception as e:
-        print(f"Error updating paper {paper_id}:", e)
-        return jsonify({"error": str(e)}), 500
+    if request.method == 'PUT':
+        if 'user_id' not in session:
+            return jsonify({"error": "Unauthorized"}), 401
+        try:
+            data = request.json
+            original_title = data.get('original_title')
+            if not original_title:
+                return jsonify({"error": "original_title required to identify the paper"}), 400
+            payload = {
+                "index":         data.get("index"),
+                "title":         data.get("title"),
+                "link":          data.get("link"),
+                "summarize":     data.get("summarize"),
+                "proposal":      data.get("proposal"),
+                "advantages":    data.get("advantages", []),
+                "disadvantages": data.get("disadvantages", []),
+                "idea":          data.get("idea"),
+                "relation":      data.get("relation"),
+                "generalities":  data.get("generalities"),
+                "examples":      data.get("examples")
+            }
+            res = (supabase.table('Paper_information')
+                   .update(payload)
+                   .eq('project_id', project_id)
+                   .eq('title', original_title)
+                   .execute())
+            if not res.data:
+                return jsonify({"error": "Paper not found"}), 404
+            return jsonify(res.data[0]), 200
+        except Exception as e:
+            print("Error updating paper:", e)
+            return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=1717, debug=True)

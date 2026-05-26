@@ -571,7 +571,7 @@
   function openEditModal(paper) {
     if (!paper || !el.editModal) return;
 
-    el.editPaperId.value        = paper.id || "";
+    el.editPaperId.value        = paper.title || "";   // title is our composite key (no id column)
     el.editIndex.value          = paper.index || "";
     el.editTitle.value          = paper.title || "";
     el.editLink.value           = paper.link  || "";
@@ -590,10 +590,12 @@
   async function handleEditSubmit(e) {
     e.preventDefault();
 
-    const paperId = el.editPaperId?.value;
-    if (!paperId) { alert("Paper ID missing — cannot save."); return; }
+    const originalTitle = el.editPaperId?.value;
+    if (!originalTitle) { alert("Paper identifier missing — cannot save."); return; }
+    if (!currentProjectId) { alert("No project selected — cannot save."); return; }
 
     const payload = {
+      original_title: originalTitle,
       index:         fieldVal(el.editIndex),
       title:         fieldVal(el.editTitle),
       link:          fieldVal(el.editLink)         || null,
@@ -616,7 +618,7 @@
     if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
 
     try {
-      const res = await fetch(`/api/papers/${encodeURIComponent(paperId)}`, {
+      const res = await fetch(`/api/projects/${encodeURIComponent(currentProjectId)}/papers`, {
         method:  "PUT",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body:    JSON.stringify(payload)
@@ -717,7 +719,14 @@
   }
 
   function fromList(arr) {
-    if (!arr || !arr.length) return "";
+    if (!arr) return "";
+    if (typeof arr === "string") {
+      try {
+        const parsed = JSON.parse(arr);
+        arr = Array.isArray(parsed) ? parsed : [arr];
+      } catch { return arr; }
+    }
+    if (!Array.isArray(arr) || !arr.length) return "";
     return arr.map(x => (x == null ? "" : typeof x === "object" ? JSON.stringify(x) : String(x))).join("\n");
   }
 
