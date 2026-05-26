@@ -285,7 +285,12 @@
           position: "right",
           verticalAlign: "middle",
           align: "left",
-          distance: 12,
+          distance: 8,
+          backgroundColor: "rgba(255,255,255,0.92)",
+          borderColor: "#e2e8f0",
+          borderWidth: 1,
+          borderRadius: 4,
+          padding: [3, 8, 3, 8],
           formatter: params => {
             if (params.data?.isRoot) return "{root|Literature Map}";
             const papers = params.data?.papers || [];
@@ -293,24 +298,15 @@
             if (!papers.length) return `{idx|${idx}}`;
 
             if (papers.length === 1) {
-              return `{idx|${idx}}  {t|${clip(papers[0].title, 48)}}`;
+              return `{idx|${idx}}  {t|${clip(papers[0].title, 26)}}`;
             }
 
-            /* Multiple papers at same index — show all titles stacked */
-            const header = `{idx|${idx}}  {badge| ${papers.length} papers }`;
-            const lines = papers
-              .slice(0, 4)
-              .map(p => `{dot|·}  {t|${clip(p.title, 44)}}`)
-              .join("\n");
-            const extra = papers.length > 4
-              ? `\n{dim|  …and ${papers.length - 4} more}`
-              : "";
-            return `${header}\n${lines}${extra}`;
+            return `{idx|${idx}}  {badge| ${papers.length} papers }`;
           },
           rich: {
-            root: { color: "#0ea5e9", fontWeight: "bold", fontSize: 15 },
-            idx:  { color: "#0ea5e9", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
-            t:    { color: "#1e293b", fontSize: 13, fontFamily: "'Plus Jakarta Sans', sans-serif" },
+            root:  { color: "#0ea5e9", fontWeight: "bold", fontSize: 15 },
+            idx:   { color: "#0ea5e9", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            t:     { color: "#1e293b", fontSize: 12, fontFamily: "'Plus Jakarta Sans', sans-serif" },
             badge: {
               color: "#fff",
               fontSize: 10,
@@ -318,14 +314,8 @@
               backgroundColor: "#7c3aed",
               borderRadius: 4,
               padding: [2, 8, 2, 8]
-            },
-            dot:  { color: "#94a3b8", fontSize: 14 },
-            dim:  { color: "#94a3b8", fontSize: 11, fontStyle: "italic" }
+            }
           }
-        },
-
-        leaves: {
-          label: { position: "right", verticalAlign: "middle", align: "left" }
         },
 
         lineStyle: { color: "#cbd5e1", width: 1.5, curveness: 0.42 },
