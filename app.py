@@ -1,6 +1,8 @@
 import os
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+import json
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from supabase import create_client, Client
 from dotenv import load_dotenv
 
@@ -10,11 +12,39 @@ load_dotenv()
 app = Flask(__name__)
 # The secret key is used to cryptographically sign the browser cookies!
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-default-key")
+app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'uploads')
+app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
+app.config['DOCUMENTS_FILE'] = os.path.join(app.root_path, 'project_documents.json')
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Initialize Supabase Client
 url: str = os.getenv("SUPABASE_URL")
 key: str = os.getenv("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
+
+
+def load_documents():
+    if not os.path.exists(app.config['DOCUMENTS_FILE']):
+        return []
+    try:
+        with open(app.config['DOCUMENTS_FILE'], 'r', encoding='utf-8') as fh:
+            return json.load(fh)
+    except Exception:
+        return []
+
+
+def save_documents(documents):
+    with open(app.config['DOCUMENTS_FILE'], 'w', encoding='utf-8') as fh:
+        json.dump(documents, fh, indent=2)
+
+
+def require_authenticated_user():
+    """Return an error response when a guest or anonymous visitor mutates data."""
+    if session.get('guest'):
+        return jsonify({"error": "Guest mode is read-only. Log in to make changes."}), 403
+    if 'user_id' not in session:
+        return jsonify({"error": "Authentication required"}), 401
+    return None
 
 # --- ROUTES ---
 
@@ -25,11 +55,18 @@ def route_login():
         return redirect(url_for('route_dashboard'))
     return render_template('login.html')
 
+
+@app.route('/guest')
+def route_guest():
+    session.clear()
+    session['guest'] = True
+    session['username'] = 'Guest'
+    session['role'] = 'Viewer'
+    return redirect(url_for('route_dashboard'))
+
 @app.route('/dashboard')
 def route_dashboard():
-    # Protect this route: check if secure cookie exists
-    if 'user_id' not in session:
-        return redirect(url_for('route_login'))
+    # Open project hub for public browsing; users can sign in for account access.
     return render_template('index.html')
 
 
@@ -56,6 +93,7 @@ def api_login():
     # 2. Check Hash & Salt (Werkzeug handles the salt automatically)
     if check_password_hash(user['password_hash'], password):
         # 3. Success! Set secure HTTP-only cookie
+        session.pop('guest', None)
         session['user_id'] = user['id']
         session['username'] = user['username']
         session['role'] = user.get('role', 'Member')
@@ -138,7 +176,8 @@ def api_signup():
             "username": username,
             "password_hash": hashed_pass,
             "role": role
-        }
+        }\
+        
         
         supabase.table('users').insert(new_user).execute()
         return jsonify({"message": "User registered successfully"}), 201
@@ -149,41 +188,15 @@ def api_signup():
         return jsonify({"error": f"Backend Database Error: {str(e)}"}), 500
     
 
-# ─── TEAM ROUTE RENDER LAYER ───
-@app.route('/team')
-def team_workspace():
-    if 'user_id' not in session:
-        return redirect(url_for('route_login'))
-    return render_template('team.html')
-
 # ─── API WORKSPACE ROUTING HANDLERS FOR SYSTEM OPERATIONS ───
 
 @app.route('/api/projects', methods=['GET'])
 def get_projects_with_members():
-    """Returns projects visible to the current user.
-    Admins see all projects; everyone else sees only projects they are a member of.
-    """
-    user_id = session.get('user_id')
-    if not user_id:
-        return jsonify({"error": "Unauthorized"}), 401
-
-    role = (session.get('role') or '').lower()
-
+    """Return all available projects so any visitor can browse the project hub."""
     try:
-        if role == 'admin':
-            response = supabase.table('projects')\
-                .select('*, project_members(user_id, users(username)), project_tasks(*)')\
-                .execute()
-        else:
-            member_resp = supabase.table('project_members')\
-                .select('project_id').eq('user_id', user_id).execute()
-            project_ids = [row['project_id'] for row in member_resp.data]
-            if not project_ids:
-                return jsonify([]), 200
-            response = supabase.table('projects')\
-                .select('*, project_members(user_id, users(username)), project_tasks(*)')\
-                .in_('id', project_ids).execute()
-
+        response = supabase.table('projects')\
+            .select('*, project_members(user_id, users(username))')\
+            .execute()
         return jsonify(response.data), 200
     except Exception as err:
         print("Error fetching projects:", err)
@@ -230,6 +243,9 @@ def create_new_project():
 # ─── UPDATE AN EXISTING PROJECT ───
 @app.route('/api/projects/<project_id>', methods=['PUT'])
 def update_project(project_id):
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
     data = request.get_json()
     member_ids = [str(m) for m in data.get('members', [])]
 
@@ -265,6 +281,9 @@ def update_project(project_id):
 @app.route('/api/projects/<project_id>/tasks', methods=['POST'])
 def add_project_task(project_id):
     """Creates a new task and links it to the specific project ID"""
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
     try:
         data = request.json
         members = data.get("members", [])
@@ -296,11 +315,119 @@ def get_all_active_users():
     except Exception as err:
         print("Error fetching active user list:", err)
         return jsonify({"error": str(err)}), 500
+
+
+@app.route('/visualizer')
+def route_visualizer():
+    return render_template('visualizer.html')
+
+
+@app.route('/documents')
+def route_documents():
+    return render_template('documents.html')
+
+
+@app.route('/api/documents', methods=['GET'])
+def api_documents_get():
+    return jsonify(load_documents()), 200
+
+
+@app.route('/api/documents', methods=['POST'])
+def api_documents_post():
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
+    data = request.get_json() or {}
+    title = (data.get('title') or '').strip()
+    url = (data.get('url') or '').strip()
+    project_id = (data.get('project_id') or '').strip()
+    doc_type = (data.get('type') or 'file').strip()
+
+    if not title or not url:
+        return jsonify({"error": "Title and URL are required"}), 400
+
+    documents = load_documents()
+    item = {
+        "id": len(documents) + 1,
+        "title": title,
+        "url": url,
+        "type": doc_type or 'file',
+        "project_id": project_id,
+        "created_by": session.get('username', 'guest')
+    }
+    documents.insert(0, item)
+    save_documents(documents)
+    return jsonify(item), 201
+
+
+@app.route('/api/documents/<int:document_id>', methods=['DELETE'])
+def api_documents_delete(document_id):
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
+    documents = load_documents()
+    original_count = len(documents)
+    filtered = [doc for doc in documents if doc.get('id') != document_id]
+
+    if len(filtered) == original_count:
+        return jsonify({"error": "Document not found"}), 404
+
+    save_documents(filtered)
+    return jsonify({"message": "Document deleted"}), 200
+
+
+@app.route('/uploads/<filename>')
+def download_step_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
+
+
+@app.route('/api/visualizer/upload', methods=['POST'])
+def upload_step_file():
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
+    if 'file' not in request.files:
+        return jsonify({"error": "No file selected"}), 400
+
+    uploaded = request.files['file']
+    if uploaded.filename == '':
+        return jsonify({"error": "No file selected"}), 400
+
+    ext = os.path.splitext(uploaded.filename)[1].lower()
+    if ext not in {'.step', '.stp', '.STEP', '.STP'}:
+        return jsonify({"error": "Only .step/.stp files are supported"}), 400
+
+    filename = secure_filename(uploaded.filename)
+    save_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    uploaded.save(save_path)
+
+    return jsonify({
+        "name": filename,
+        "size": os.path.getsize(save_path),
+        "url": url_for('download_step_file', filename=filename, _external=True)
+    }), 201
+
+
+@app.route('/api/visualizer/files', methods=['GET'])
+def list_step_files():
+    files = []
+    for name in sorted(os.listdir(app.config['UPLOAD_FOLDER'])):
+        full_path = os.path.join(app.config['UPLOAD_FOLDER'], name)
+        if os.path.isfile(full_path):
+            files.append({
+                "name": name,
+                "size": os.path.getsize(full_path),
+                "url": url_for('download_step_file', filename=name, _external=True)
+            })
+    return jsonify(files), 200
     
 # ─── DELETE AN ACTIVE SUBTASK ROW BY UUID ───
 @app.route('/api/tasks/<task_id>', methods=['DELETE'])
 def delete_task_node(task_id):
     """Deletes a specific subtask from the relational model database map."""
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
     try:
         response = supabase.table('project_tasks').delete().eq('id', task_id).execute()
         if len(response.data) == 0:
@@ -347,8 +474,6 @@ def get_my_projects():
 @app.route('/bom')
 def bom_page():
     """Renders the BOM Management UI"""
-    if 'user_id' not in session:
-        return redirect(url_for('route_login'))
     return render_template('bom.html')
 
 @app.route('/api/projects/<project_id>/boms', methods=['GET', 'POST'])
@@ -363,6 +488,9 @@ def manage_project_boms(project_id):
             return jsonify({"error": str(e)}), 500
             
     if request.method == 'POST':
+        auth_error = require_authenticated_user()
+        if auth_error:
+            return auth_error
         try:
             data = request.json
             payload = {"project_id": project_id, "name": data.get("name")}
@@ -374,6 +502,9 @@ def manage_project_boms(project_id):
 @app.route('/api/boms/<bom_id>/materials', methods=['POST'])
 def add_bom_material(bom_id):
     """Add a new material to a BOM, matching the xlsx purchasing format."""
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
     try:
         data = request.json
         qty        = int(round(float(data.get("quantity", 1))))
@@ -404,6 +535,9 @@ def add_bom_material(bom_id):
 @app.route('/api/materials/<material_id>', methods=['DELETE', 'PUT'])
 def manage_bom_material(material_id):
     """Delete or update a single BOM material row."""
+    auth_error = require_authenticated_user()
+    if auth_error:
+        return auth_error
     if request.method == 'DELETE':
         try:
             supabase.table('bom_materials').delete().eq('id', material_id).execute()
@@ -441,8 +575,6 @@ def manage_bom_material(material_id):
 @app.route('/resources')
 def resources_page():
     """Renders the Interactive Resources & Literature Tree UI"""
-    if 'user_id' not in session:
-        return redirect(url_for('route_login'))
     return render_template('resources.html')
 
 @app.route('/api/projects/<project_id>/papers', methods=['GET', 'POST', 'PUT', 'DELETE'])
@@ -456,6 +588,9 @@ def manage_papers(project_id):
             return jsonify({"error": str(e)}), 500
 
     if request.method == 'POST':
+        auth_error = require_authenticated_user()
+        if auth_error:
+            return auth_error
         try:
             data = request.json
             payload = {

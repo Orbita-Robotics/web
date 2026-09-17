@@ -8,21 +8,21 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='resources.css') }}" />
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
 </head>
-<body>
+<body class="{{ 'guest-mode' if session.get('guest') else '' }}" data-guest="{{ 'true' if session.get('guest') else 'false' }}">
 
   <header class="top-navbar">
     <div class="nav-brand">
-      <span class="brand-name">orbit<span>a</span></span>
+      <span class="brand-name">ORBITA</span>
       <div class="divider"></div>
-      <div class="tec-info"><strong>Tecnológico de Monterrey</strong> Hub</div>
+      <div class="tec-info"><strong>Humanoid Robotic Platform</strong></div>
     </div>
     <nav class="main-nav" aria-label="Main Navigation">
       <ul>
         <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
-        <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
-        <li><a href="/bom"><span class="icon">⚙</span> BOM & Materials</a></li>
+        <li><a href="/bom"><span class="icon">⚙</span> BOM</a></li>
         <li><a href="/resources" class="active"><span class="icon">📄</span> Resources</a></li>
-        <li><a href="/team"><span class="icon">👥</span> Team Workspace</a></li>
+        <li><a href="/documents"><span class="icon">📎</span> Document Hub</a></li>
+        <li><a href="/visualizer"><span class="icon">▤</span> 3D Visualizer</a></li>
       </ul>
     </nav>
     <div class="user-actions">
@@ -47,6 +47,8 @@
     </div>
   </header>
 
+  <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+
   <main class="res-page">
 
     <div class="res-header">
@@ -58,7 +60,7 @@
         <select id="resProjectSelector" class="res-select">
           <option value="">Loading projects…</option>
         </select>
-        <button id="addArticleBtn" class="btn-add-paper" style="display:none;">
+        <button id="addArticleBtn" data-auth-only class="btn-add-paper" style="display:none;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Add Paper
         </button>
@@ -132,11 +134,11 @@
           <div class="paper-title-row">
             <h2 id="viewTitle" class="paper-title">Title</h2>
             <div style="display:flex; gap:8px; flex-shrink:0; align-items:center;">
-              <button id="deleteArticleBtn" class="btn-delete-paper">
+              <button id="deleteArticleBtn" data-auth-only class="btn-delete-paper">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                 Delete
               </button>
-              <button id="editArticleBtn" class="btn-edit-paper">
+              <button id="editArticleBtn" data-auth-only class="btn-edit-paper">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 Edit
               </button>
@@ -201,7 +203,7 @@
   <!-- ════════════════════════════════════════════════════════════
        ADD PAPER MODAL
   ════════════════════════════════════════════════════════════════ -->
-  <div id="addArticleModal" class="modal-overlay" aria-hidden="true">
+  <div id="addArticleModal" data-auth-only class="modal-overlay" aria-hidden="true">
     <div class="modal-card form-card">
 
       <div class="modal-head form-head">
@@ -294,7 +296,7 @@
   <!-- ════════════════════════════════════════════════════════════
        EDIT PAPER MODAL
   ════════════════════════════════════════════════════════════════ -->
-  <div id="editArticleModal" class="modal-overlay" aria-hidden="true">
+  <div id="editArticleModal" data-auth-only class="modal-overlay" aria-hidden="true">
     <div class="modal-card form-card">
 
       <div class="modal-head form-head">
@@ -387,7 +389,7 @@
   <!-- ════════════════════════════════════════════════════════════
        DELETE CONFIRMATION MODAL
   ════════════════════════════════════════════════════════════════ -->
-  <div id="deleteConfirmModal" class="modal-overlay" aria-hidden="true">
+  <div id="deleteConfirmModal" data-auth-only class="modal-overlay" aria-hidden="true">
     <div class="modal-card" style="width:420px; max-width:95vw;">
       <div class="modal-head" style="background:#1e293b;">
         <div class="modal-head-left">

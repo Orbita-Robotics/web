@@ -8,27 +8,27 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" />
 </head>
-<body>
+<body class="{{ 'guest-mode' if session.get('guest') else '' }}" data-guest="{{ 'true' if session.get('guest') else 'false' }}">
 
   <!-- ═══════════════════════════════════════════════════
        TOP NAVIGATION BAR
   ════════════════════════════════════════════════════ -->
   <header class="top-navbar">
     <div class="nav-brand">
-      <span class="brand-name">orbit<span>a</span></span>
+      <span class="brand-name">ORBITA</span>
       <div class="divider" aria-hidden="true"></div>
       <div class="tec-info">
-        <strong>Tecnológico de Monterrey</strong> Hub
+        <strong>Humanoid Robotic Platform</strong>
       </div>
     </div>
 
     <nav class="main-nav" aria-label="Main Navigation">
       <ul>
         <li><a href="/dashboard" class="active"><span class="icon">▣</span> Project Overview</a></li>
-        <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
-        <li><a href="/bom"><span class="icon">⚙</span> BOM & Materials</a></li>
+        <li><a href="/bom"><span class="icon">⚙</span> BOM</a></li>
         <li><a href="/resources"><span class="icon">📄</span> Resources</a></li>
-        <li><a href="/team"><span class="icon">👥</span> Team Workspace</a></li>
+        <li><a href="/documents"><span class="icon">📎</span> Document Hub</a></li>
+        <li><a href="/visualizer"><span class="icon">▤</span> 3D Visualizer</a></li>
       </ul>
     </nav>
 
@@ -54,6 +54,8 @@
     </div>
   </header>
 
+    <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+
 
   <!-- ═══════════════════════════════════════════════════
        MAIN DASHBOARD — 3-COLUMN GRID LAYOUT
@@ -61,80 +63,56 @@
   <main class="dashboard-layout">
 
 
-    <!-- ─── LEFT SIDEBAR: To-Do List ─── -->
-    <aside class="sidebar left-sidebar">
-      <section class="card">
-        <header class="card-header">
-          <h2>Pending Tasks</h2>
-          <span class="badge" id="taskBadge" style="background: var(--blue-light); color: var(--navy-mid);">0 Tasks</span>
-        </header>
-
-        <ul class="todo-list" id="todoList"></ul>
-
-        <button class="add-task-btn" id="addTaskBtn">+ Add New Task</button>
-      </section>
-    </aside>
-
-
     <!-- ─── CENTER CONTENT ─── -->
     <section class="center-content">
 
-      <!-- Row 1: Calendar + Venn Diagram -->
+      <!-- Row 1: Open project selector + roadmap goals -->
       <div class="dashboard-row-split">
 
         <article class="card calendar-card">
           <header class="card-header border-bottom" style="border-bottom: 1px solid var(--border); padding-bottom: 16px;">
             <div class="card-headline">
-              <h2>System Schedule</h2>
-              <p>Institutional milestones and track deadlines.</p>
+              <h2>Open Project Hub</h2>
+              <p>Select any project currently in the database.</p>
             </div>
           </header>
-          <div class="card-body no-padding">
-            <iframe
-              src="https://calendar.google.com/calendar/embed?src=bc60411dbd295a0443401db2cf8281fab73561688728b874a779c3fe9f9d6cb6%40group.calendar.google.com&ctz=America%2FMonterrey"
-              style="border: 0; width: 100%; height: 100%; min-height: 250px;"
-              frameborder="0"
-              scrolling="no">
-            </iframe>
+          <div class="card-body no-padding" style="padding: 20px;">
+            <label for="projectSelector" style="display:block; margin-bottom:8px; font-size:12px; font-weight:700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em;">Project</label>
+            <select id="projectSelector" style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); font-family:inherit; font-size:14px; margin-bottom:16px; background:#fff;">
+              <option value="">Loading projects...</option>
+            </select>
+            <div id="projectOverviewCard" style="background: var(--bg); border:1px solid var(--border); border-radius:12px; padding:16px; min-height: 170px;">
+              <p style="color: var(--text-3);">No project selected yet.</p>
+            </div>
           </div>
         </article>
 
         <article class="card venn-card">
           <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px;">
             <div class="card-headline">
-              <h2>Alignment Matrix</h2>
-              <p>Intersection of system control domains.</p>
+              <h2>Project Goals</h2>
+              <p>Long-term milestones, not task-by-task tracking.</p>
             </div>
           </header>
-          <div class="card-body center-content-venn">
-            <div class="venn-container">
-              <div class="venn-circle circle-left">
-                <span class="venn-label">ROS2 / AI</span>
-              </div>
-              <div class="venn-circle circle-right">
-                <span class="venn-label">Kinematics</span>
-              </div>
-              <div class="venn-intersection-label">ORBITA</div>
-            </div>
+          <div class="card-body" id="goalsPanel">
+            <p style="color: var(--text-3); font-size: 14px;">Loading project goals...</p>
           </div>
         </article>
 
       </div>
 
-      <!-- Row 2: Project Gantt Charts (auto-generated from /api/projects) -->
       <article class="card" style="margin-bottom: 0;">
         <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;">
           <div class="card-headline">
-            <h2>My Project Timelines</h2>
-            <p>Auto-generated Gantt charts for your assigned projects.</p>
+            <h2>Project Roadmap</h2>
+            <p>Quarterly and monthly milestone planning for public-facing open-source project work.</p>
           </div>
-          <span class="badge" id="ganttBadge" style="background: var(--blue-light); color: var(--navy-mid);">Loading...</span>
+          <span class="badge" id="ganttBadge" style="background: var(--blue-light); color: var(--navy-mid);">Ready</span>
         </header>
 
-        <!-- Gantt charts are injected here by JS -->
         <div id="ganttChartsContainer">
           <p style="text-align:center; color:var(--text-3); padding:32px; font-size:13px;">
-            Fetching your assigned project timelines...
+            Select a project to view its public roadmap and milestone goals.
           </p>
         </div>
       </article>
@@ -147,7 +125,7 @@
 
       <section class="card">
         <header class="card-header">
-          <h2>Active Projects</h2>
+          <h2>Deadline Tracker</h2>
         </header>
 
         <div class="completion-overview">
@@ -160,8 +138,8 @@
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
             </svg>
             <div class="percentage-text">
-              <strong id="statProjectCount">—</strong>
-              <span>Projects</span>
+              <strong id="deadlinePercent">—</strong>
+              <span>Deadline</span>
             </div>
           </div>
         </div>
@@ -169,17 +147,8 @@
         <div class="stat-bars">
           <div class="stat-row">
             <div class="stat-label">
-              <span>Total Tasks</span>
-              <strong id="statTaskCount">—</strong>
-            </div>
-            <div class="progress-bar">
-              <div id="taskProgressBar" class="fill" style="width: 0%; background: var(--teal);"></div>
-            </div>
-          </div>
-          <div class="stat-row">
-            <div class="stat-label">
-              <span>Assigned Projects</span>
-              <strong id="statProjectCountBar">—</strong>
+              <span>Projected completion</span>
+              <strong id="deadlineValue">—</strong>
             </div>
             <div class="progress-bar">
               <div id="projProgressBar" class="fill" style="width: 0%; background: var(--navy-mid);"></div>
@@ -210,7 +179,7 @@
           <li>
             <div class="timeline-dot" style="background: var(--orange);"></div>
             <div class="timeline-content">
-              <strong>Tasks synced from database</strong>
+              <strong>Public project hub ready</strong>
               <span>On page load</span>
             </div>
           </li>
@@ -223,43 +192,6 @@
 
 
   <!-- ═══════════════════════════════════════════════════
-       TASK CREATION MODAL
-  ════════════════════════════════════════════════════ -->
-  <div id="taskModal" class="modal-overlay" aria-hidden="true">
-    <div class="modal-card">
-      <header class="modal-header">
-        <div class="modal-title-group">
-          <h3>Create New Task</h3>
-          <p>Add a personal action item to your workspace board.</p>
-        </div>
-        <button type="button" id="closeModalX" class="modal-close-x" aria-label="Close modal">&times;</button>
-      </header>
-
-      <form id="modalTaskForm" novalidate>
-        <div class="modal-body">
-          <fieldset class="form-group">
-            <label for="modalTaskTitle" class="form-label">Task Title</label>
-            <input type="text" id="modalTaskTitle" class="form-input"
-              placeholder="e.g., Review CAD model for upper torso" required />
-          </fieldset>
-
-          <fieldset class="form-group">
-            <label for="modalTaskDueDate" class="form-label">Due Date</label>
-            <input type="text" id="modalTaskDueDate" class="form-input"
-              placeholder="e.g., Today, Friday, May 25" />
-          </fieldset>
-        </div>
-
-        <footer class="modal-footer">
-          <button type="button" id="cancelModalBtn" class="modal-btn-cancel">Cancel</button>
-          <button type="submit" class="modal-btn-submit">Add Task</button>
-        </footer>
-      </form>
-    </div>
-  </div>
-
-
-  <!-- ═══════════════════════════════════════════════════
        SCRIPTS
   ════════════════════════════════════════════════════ -->
   <script src="{{ url_for('static', filename='main.js') }}"></script>
@@ -267,332 +199,278 @@
   <script>
   document.addEventListener("DOMContentLoaded", async () => {
 
-    // Current user ID injected server-side via Flask session
-    const CURRENT_USER_ID = "{{ session['user_id'] }}";
-
+    // PUBLIC PROJECT SELECTOR + MANUAL ROADMAP GOALS
     // ─────────────────────────────────────────────────────────
-    // 1. TO-DO LIST
-    // ─────────────────────────────────────────────────────────
-    const todoList      = document.getElementById("todoList");
-    const taskBadge     = document.getElementById("taskBadge");
-    const addTaskBtn    = document.getElementById("addTaskBtn");
-    const taskModal     = document.getElementById("taskModal");
-    const modalForm     = document.getElementById("modalTaskForm");
-    const closeModalX   = document.getElementById("closeModalX");
-    const cancelModalBtn = document.getElementById("cancelModalBtn");
+    const projectSelector = document.getElementById("projectSelector");
+    const projectOverviewCard = document.getElementById("projectOverviewCard");
+    const goalsPanel = document.getElementById("goalsPanel");
+    const isGuest = document.body.dataset.guest === "true";
 
-    if (todoList) {
-      loadAllTasks();
+    function loadRoadmapGoals(projectId) {
+      const store = JSON.parse(localStorage.getItem("orbita-roadmap-goals") || "{}");
+      return Array.isArray(store[projectId]) ? store[projectId] : [];
+    }
 
-      // Modal open / close helpers
-      function openModal() {
-        taskModal.classList.add("is-active");
-        taskModal.removeAttribute("aria-hidden");
-        document.getElementById("modalTaskTitle").focus();
-      }
-      function closeModal() {
-        taskModal.classList.remove("is-active");
-        taskModal.setAttribute("aria-hidden", "true");
-        if (modalForm) modalForm.reset();
-      }
+    function saveRoadmapGoals(projectId, goals) {
+      const store = JSON.parse(localStorage.getItem("orbita-roadmap-goals") || "{}");
+      store[projectId] = goals;
+      localStorage.setItem("orbita-roadmap-goals", JSON.stringify(store));
+    }
 
-      if (addTaskBtn)    addTaskBtn.addEventListener("click", openModal);
-      if (closeModalX)   closeModalX.addEventListener("click", closeModal);
-      if (cancelModalBtn) cancelModalBtn.addEventListener("click", closeModal);
-      if (taskModal) taskModal.addEventListener("click", e => { if (e.target === taskModal) closeModal(); });
+    async function loadProjectSelector() {
+      try {
+        const res = await fetch("/api/projects");
+        if (!res.ok) return;
+        const projects = await res.json();
 
-      // Submit new personal task
-      if (modalForm) {
-        modalForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const title   = document.getElementById("modalTaskTitle").value.trim();
-          const dueDate = document.getElementById("modalTaskDueDate").value.trim() || "Upcoming";
-          if (!title) return;
-
-          const btn = modalForm.querySelector(".modal-btn-submit");
-          btn.innerText = "Saving...";
-          btn.disabled  = true;
-
-          try {
-            const res = await fetch("/api/tasks", {
-              method:  "POST",
-              headers: { "Content-Type": "application/json" },
-              body:    JSON.stringify({ title, due_date: dueDate })
-            });
-            if (res.ok) { closeModal(); loadAllTasks(); }
-            else { alert("Could not save task. Please try again."); }
-          } catch (err) {
-            console.error("Task creation error:", err);
-          } finally {
-            btn.innerText = "Add Task";
-            btn.disabled  = false;
-          }
-        });
-      }
-
-      // Fetch personal tasks + project tasks and render them together
-      async function loadAllTasks() {
-        const [tasksRes, projectsRes] = await Promise.all([
-          fetch("/api/tasks"),
-          fetch("/api/projects")
-        ]);
-
-        const personalTasks = tasksRes.ok ? await tasksRes.json() : [];
-        const projects      = projectsRes.ok ? await projectsRes.json() : [];
-
-        const projectGroups = projects
-          .filter(p => p.project_tasks && p.project_tasks.length > 0)
-          .map(p => ({ title: p.title, tasks: p.project_tasks }));
-
-        const totalCount = personalTasks.length +
-          projectGroups.reduce((s, g) => s + g.tasks.length, 0);
-
-        if (taskBadge) taskBadge.innerText = `${totalCount} Task${totalCount !== 1 ? "s" : ""}`;
-        todoList.innerHTML = "";
-
-        if (totalCount === 0) {
-          const empty = document.createElement("li");
-          empty.style.cssText = "color:var(--text-3); font-size:13px; padding:8px 0; font-style:italic; list-style:none;";
-          empty.innerText = "No tasks yet. Add a personal task below.";
-          todoList.appendChild(empty);
-          return;
+        if (projectSelector) {
+          projectSelector.innerHTML = '<option value="">Select a project</option>';
+          projects.forEach(project => {
+            const option = document.createElement("option");
+            option.value = project.id;
+            option.textContent = project.title;
+            projectSelector.appendChild(option);
+          });
         }
 
-        // ── Personal tasks (with checkbox) ──
-        personalTasks.forEach(task => {
-          const li = document.createElement("li");
-          li.className = "todo-item";
-          const isChecked  = task.completed ? "checked" : "";
-          const labelStyle = task.completed ? "text-decoration:line-through; opacity:0.6;" : "";
+        if (projects.length && projectSelector) {
+          projectSelector.value = projects[0].id;
+          renderProjectOverview(projects[0]);
+        }
 
-          li.innerHTML = `
-            <input type="checkbox" id="task_${task.id}" ${isChecked} />
-            <label for="task_${task.id}" style="${labelStyle}">
-              <span class="task-title">${task.title}</span>
-              <span class="task-meta" style="display:flex; align-items:center; gap:6px;">
-                ${task.due_date}
-                <span style="background:#e2e8f0; color:#64748b; padding:1px 6px; border-radius:10px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; flex-shrink:0;">Personal</span>
-              </span>
-            </label>
-          `;
+        if (projectSelector) {
+          projectSelector.onchange = (event) => {
+            const selected = projects.find(project => String(project.id) === String(event.target.value));
+            if (selected) renderProjectOverview(selected);
+          };
+        }
 
-          li.querySelector("input").addEventListener("change", async (e) => {
-            await fetch(`/api/tasks/${task.id}`, {
-              method:  "PUT",
-              headers: { "Content-Type": "application/json" },
-              body:    JSON.stringify({ completed: e.target.checked })
-            });
-            li.querySelector("label").style.cssText =
-              e.target.checked ? "text-decoration:line-through; opacity:0.6;" : "";
-          });
-
-          todoList.appendChild(li);
-        });
-
-        // ── Project tasks (read-only, labelled with project name) ──
-        const fmt = d => d
-          ? new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
-          : "—";
-
-        projectGroups.forEach(group => {
-          group.tasks.forEach(task => {
-            const li = document.createElement("li");
-            li.className = "todo-item";
-
-            li.innerHTML = `
-              <span style="width:14px; height:14px; border-radius:3px; background:#2b6cb0; flex-shrink:0; display:inline-block; margin-top:2px;"></span>
-              <div style="flex:1; min-width:0;">
-                <span class="task-title">${task.title}</span>
-                <span class="task-meta" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  ${fmt(task.start_date)} → ${fmt(task.end_date)}
-                  <span style="background:#dbeafe; color:#1d4ed8; padding:1px 6px; border-radius:10px; font-size:10px; font-weight:700; white-space:nowrap; max-width:120px; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;" title="${group.title}">${group.title}</span>
-                </span>
-              </div>
-            `;
-
-            todoList.appendChild(li);
-          });
-        });
+        renderProjectRoadmaps(projects);
+        updateRightSidebar(projects);
+      } catch (err) {
+        console.error("Failed to load public project data:", err);
       }
     }
 
+    function renderProjectOverview(project) {
+      if (!projectOverviewCard) return;
 
-    // ─────────────────────────────────────────────────────────
-    // 2. PROJECT GANTT CHARTS (filtered to current user)
-    // ─────────────────────────────────────────────────────────
-    await loadProjectGantts();
+      const goals = loadRoadmapGoals(project.id);
+      const recentGoal = goals.length ? goals[0].title : "No public roadmap goals created yet.";
+
+      projectOverviewCard.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-3); font-weight:700; margin:0 0 8px;">Current Project</p>
+            <h3 style="margin:0; color:var(--navy); font-size:22px;">${project.title}</h3>
+          </div>
+          <p style="margin:0; color:var(--text-2); line-height:1.7;">${project.description || "Open-source project overview is being prepared."}</p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <span style="background: var(--blue-light); color: var(--navy-mid); padding:5px 9px; border-radius:999px; font-size:11px; font-weight:700;">${project.start_date || "TBD"}</span>
+            <span style="background: var(--teal-light); color: var(--teal); padding:5px 9px; border-radius:999px; font-size:11px; font-weight:700;">${project.end_date || "Open timeline"}</span>
+          </div>
+          <div style="border-top:1px solid var(--border); padding-top:12px;">
+            <p style="margin:0; font-size:12px; color:var(--text-3); text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Next milestone</p>
+            <p style="margin:8px 0 0; color:var(--navy); font-weight:600;">${recentGoal}</p>
+          </div>
+        </div>
+      `;
+
+      renderGoalsPanel(project.id);
+    }
+
+    function renderGoalsPanel(projectId) {
+      if (!goalsPanel) return;
+      const goals = loadRoadmapGoals(projectId);
+
+      goalsPanel.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          ${isGuest ? '<p style="margin:0; color:var(--text-3); font-size:13px;">Guest view: roadmap goals are read-only.</p>' : `
+            <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px;">
+              <input id="goalTitleInput" type="text" placeholder="Add a milestone goal" style="padding:10px 12px; border-radius:8px; border:1px solid var(--border); font:inherit;" />
+              <input id="goalDateInput" type="date" style="padding:10px 12px; border-radius:8px; border:1px solid var(--border); font:inherit;" />
+            </div>
+            <button id="goalAddBtn" type="button" style="background: var(--navy-mid); color:#fff; border:none; border-radius:8px; padding:10px 14px; font-weight:700; cursor:pointer;">Add roadmap goal</button>
+          `}
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
+            ${goals.length ? goals.map(goal => `
+              <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; gap:12px; align-items:center;">
+                <div>
+                  <strong style="display:block; color:var(--navy); font-size:14px;">${goal.title}</strong>
+                  <span style="font-size:11px; color:var(--text-2);">${goal.date || "Open"}</span>
+                </div>
+                ${isGuest ? '' : `<button type="button" class="remove-goal-btn" data-goal="${goal.title}" style="background:transparent; border:1px solid var(--border); border-radius:8px; padding:6px 8px; cursor:pointer; color:var(--red); font-weight:700;">Remove</button>`}
+              </div>
+            `).join("") : '<p style="margin:0; color:var(--text-3); font-size:13px;">No roadmap goals created yet for this project.</p>'}
+          </div>
+        </div>
+      `;
+
+      const addBtn = document.getElementById("goalAddBtn");
+      if (addBtn) {
+        addBtn.onclick = () => {
+          const titleInput = document.getElementById("goalTitleInput");
+          const dateInput = document.getElementById("goalDateInput");
+          const title = titleInput.value.trim();
+          const date = dateInput.value;
+          if (!title) return;
+
+          const nextGoals = [...goals, { title, date }];
+          saveRoadmapGoals(projectId, nextGoals);
+          renderProjectOverview({ ...{ id: projectId }, title: document.querySelector("#projectSelector option:checked")?.text || "Project", description: "", start_date: "", end_date: "" });
+          renderProjectRoadmaps([{ id: projectId, title: document.querySelector("#projectSelector option:checked")?.text || "Project", project_tasks: [] }]);
+        };
+      }
+
+      document.querySelectorAll(".remove-goal-btn").forEach(button => {
+        button.onclick = () => {
+          const targetTitle = button.getAttribute("data-goal");
+          const filtered = goals.filter(goal => goal.title !== targetTitle);
+          saveRoadmapGoals(projectId, filtered);
+          renderGoalsPanel(projectId);
+          renderProjectOverview({ id: projectId, title: document.querySelector("#projectSelector option:checked")?.text || "Project", description: "", start_date: "", end_date: "" });
+          renderProjectRoadmaps([{ id: projectId, title: document.querySelector("#projectSelector option:checked")?.text || "Project", project_tasks: [] }]);
+        };
+      });
+    }
+
+    function renderProjectRoadmaps(projects) {
+      const container = document.getElementById("ganttChartsContainer");
+      const badge = document.getElementById("ganttBadge");
+      if (!container) return;
+
+      if (badge) badge.innerText = `${projects.length} public project${projects.length !== 1 ? "s" : ""}`;
+
+      if (!projects.length) {
+        container.innerHTML = '<p style="text-align:center; color:var(--text-3); padding:40px; font-size:13px;">No projects available yet.</p>';
+        return;
+      }
+
+      const COLORS = ["var(--navy-mid)", "var(--teal)", "var(--orange)", "var(--green)"];
+      container.innerHTML = "";
+
+      projects.forEach((project, index) => {
+        const goals = loadRoadmapGoals(project.id);
+        const currentlySelected = projectSelector && projectSelector.value === String(project.id);
+        const color = COLORS[index % COLORS.length];
+
+        const wrapper = document.createElement("div");
+        wrapper.style.cssText = index < projects.length - 1 ? "margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--border);" : "";
+
+        let barsHtml = "";
+        if (!goals.length) {
+          barsHtml = '<p style="margin:0; padding-left:8px; color:var(--text-3); font-size:12px;">No roadmap goals created yet. Use the project goals panel to add a 2-week to 1-month milestone.</p>';
+        } else {
+          const dates = goals.filter(goal => goal.date).map(goal => new Date(goal.date + "T00:00:00").getTime());
+          const min = dates.length ? new Date(Math.min(...dates)) : new Date();
+          const max = dates.length ? new Date(Math.max(...dates)) : new Date();
+          const start = new Date(min); start.setDate(start.getDate() - 10);
+          const end = new Date(max); end.setDate(end.getDate() + 10);
+          const total = end - start || 86400000;
+
+          barsHtml = goals.map((goal, i) => {
+            const date = goal.date ? new Date(goal.date + "T00:00:00") : new Date();
+            const left = ((date - start) / total) * 100;
+            const width = 18;
+            const label = goal.date ? new Date(goal.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Open";
+            const accent = COLORS[(index + i) % COLORS.length];
+
+            return `
+              <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+                <div style="width: 150px; flex-shrink:0; font-size:12px; color:var(--text-2); font-weight:600;">${goal.title}</div>
+                <div style="flex:1; position:relative; height:24px; background:var(--bg); border-radius:6px; overflow:hidden; border:1px solid var(--border);">
+                  <div style="position:absolute; left:${Math.max(0, left)}%; width:${width}%; height:100%; background:${accent}; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;">${label}</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        wrapper.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+            <div style="width:10px; height:10px; border-radius:50%; background:${color};"></div>
+            <h3 style="margin:0; font-size:16px; color:${currentlySelected ? "var(--navy)" : "var(--text-1)"};">${project.title}</h3>
+          </div>
+          ${barsHtml}
+        `;
+        container.appendChild(wrapper);
+      });
+    }
 
     async function loadProjectGantts() {
       try {
         const res = await fetch("/api/projects");
         if (!res.ok) return;
-        const myProjects = await res.json();
-
-        renderGanttCharts(myProjects);
-        updateRightSidebar(myProjects);
-      } catch (err) {
-        console.error("Failed to load project Gantt data:", err);
-      }
-    }
-
-    function renderGanttCharts(projects) {
-      const container = document.getElementById("ganttChartsContainer");
-      const badge     = document.getElementById("ganttBadge");
-      if (!container) return;
-
-      if (badge) badge.innerText = `${projects.length} Project${projects.length !== 1 ? "s" : ""}`;
-
-      if (projects.length === 0) {
-        container.innerHTML = `
-          <p style="text-align:center; color:var(--text-3); padding:40px 20px; font-size:13px; font-style:italic;">
-            You are not assigned to any projects yet.<br>Ask your team lead to add you via the Team Workspace.
-          </p>`;
-        return;
-      }
-
-      container.innerHTML = "";
-      // Color palette that cycles per project
-      const COLORS = [
-        "var(--navy-mid)",
-        "var(--teal)",
-        "var(--orange)",
-        "var(--red)",
-        "var(--green)"
-      ];
-
-      projects.forEach((project, pi) => {
-        const tasks = (project.project_tasks || []).filter(t => t.start_date && t.end_date);
-        const color = COLORS[pi % COLORS.length];
-
-        const wrapper = document.createElement("div");
-        wrapper.style.cssText = pi < projects.length - 1
-          ? "margin-bottom: 28px; padding-bottom: 28px; border-bottom: 1px solid var(--border);"
-          : "margin-bottom: 8px;";
-
-        // ── Project title row ──
-        const titleHTML = `
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
-            <div style="width:10px; height:10px; border-radius:50%; background:${color}; flex-shrink:0;"></div>
-            <span style="font-size:14px; font-weight:700; color:var(--navy);">${project.title}</span>
-            <span style="font-size:11px; color:var(--text-3); margin-left:auto; font-weight:500;">
-              ${tasks.length} task${tasks.length !== 1 ? "s" : ""}
-            </span>
-          </div>`;
-
-        // ── Empty state ──
-        if (tasks.length === 0) {
-          wrapper.innerHTML = titleHTML + `
-            <p style="font-size:12px; color:var(--text-3); padding-left:20px; font-style:italic;">
-              No tasks scheduled yet. Add tasks from the Team Workspace.
-            </p>`;
-          container.appendChild(wrapper);
-          return;
+        const projects = await res.json();
+        renderProjectRoadmaps(projects);
+        updateRightSidebar(projects);
+        if (projectSelector) {
+          projectSelector.innerHTML = '<option value="">Select a project</option>';
+          projects.forEach(project => {
+            const option = document.createElement("option");
+            option.value = project.id;
+            option.textContent = project.title;
+            projectSelector.appendChild(option);
+          });
+          if (projects.length) {
+            projectSelector.value = String(projects[0].id);
+            renderProjectOverview(projects[0]);
+          }
+          projectSelector.onchange = (event) => {
+            const project = projects.find(item => String(item.id) === String(event.target.value));
+            if (project) renderProjectOverview(project);
+          };
         }
-
-        // ── Calculate date bounds across all tasks ──
-        const allMs = tasks.flatMap(t => [
-          new Date(t.start_date + "T00:00:00").getTime(),
-          new Date(t.end_date   + "T00:00:00").getTime()
-        ]);
-        const rawMin = new Date(Math.min(...allMs));
-        const rawMax = new Date(Math.max(...allMs));
-
-        // Small padding so bars don't clip at the edges
-        const minDate = new Date(rawMin); minDate.setDate(minDate.getDate() - 3);
-        const maxDate = new Date(rawMax); maxDate.setDate(maxDate.getDate() + 3);
-        const totalMs = maxDate - minDate;
-
-        // ── Month column headers ──
-        const months = [];
-        const cur = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
-        while (cur <= maxDate) { months.push(new Date(cur)); cur.setMonth(cur.getMonth() + 1); }
-
-        const monthHeadersHTML = months.map(m => {
-          const leftPct = ((m - minDate) / totalMs) * 100;
-          return `
-            <div style="position:absolute; left:${leftPct}%; top:0; height:100%;
-                        border-left: 1px dashed var(--border);">
-              <span style="font-size:9px; color:var(--text-3); font-weight:700;
-                           text-transform:uppercase; padding-left:4px; white-space:nowrap;">
-                ${m.toLocaleDateString("en-US", { month: "short", year: "2-digit" })}
-              </span>
-            </div>`;
-        }).join("");
-
-        // ── Task bar rows ──
-        const taskRowsHTML = tasks.map((task, ti) => {
-          const start   = new Date(task.start_date + "T00:00:00");
-          const end     = new Date(task.end_date   + "T00:00:00");
-          const leftPct = ((start - minDate) / totalMs) * 100;
-          const widPct  = Math.max(((end - start) / totalMs) * 100, 1.5);
-          const barColor = COLORS[ti % COLORS.length];
-
-          const startLabel = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-          const endLabel   = end.toLocaleDateString("en-US",   { month: "short", day: "numeric" });
-
-          return `
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-              <!-- Task name -->
-              <div style="width:130px; flex-shrink:0; font-size:12px; color:var(--text-2);
-                          font-weight:500; overflow:hidden; text-overflow:ellipsis;
-                          white-space:nowrap;" title="${task.title}">
-                ${task.title}
-              </div>
-              <!-- Bar track -->
-              <div style="flex:1; position:relative; height:26px;
-                          background:var(--bg); border-radius:4px; overflow:hidden;">
-                <div style="position:absolute; left:${leftPct}%; width:${widPct}%;
-                            height:100%; background:${barColor}; border-radius:4px;
-                            display:flex; align-items:center; overflow:hidden; min-width:8px;">
-                  <span style="font-size:9px; color:#fff; font-weight:700;
-                               padding:0 6px; white-space:nowrap; overflow:hidden;">
-                    ${startLabel} → ${endLabel}
-                  </span>
-                </div>
-              </div>
-            </div>`;
-        }).join("");
-
-        wrapper.innerHTML = `
-          ${titleHTML}
-          <div style="margin-left:20px;">
-            <!-- Month ruler -->
-            <div style="position:relative; height:20px; margin-bottom:8px;
-                        border-bottom: 1px solid var(--border);">
-              ${monthHeadersHTML}
-            </div>
-            <!-- Task bars -->
-            ${taskRowsHTML}
-          </div>`;
-
-        container.appendChild(wrapper);
-      });
+      } catch (err) {
+        console.error("Failed to load project roadmap data:", err);
+      }
     }
-
 
     // ─────────────────────────────────────────────────────────
     // 3. UPDATE RIGHT SIDEBAR STATS
     // ─────────────────────────────────────────────────────────
-    function updateRightSidebar(myProjects) {
-      const totalTasks   = myProjects.reduce((s, p) => s + (p.project_tasks ? p.project_tasks.length : 0), 0);
-      const projectCount = myProjects.length;
+    function getProjectDeadlineProgress(project) {
+      const goals = loadRoadmapGoals(project.id || project.project_id || project.title || "");
+      const dateValues = [];
 
-      const elProj  = document.getElementById("statProjectCount");
-      const elTask  = document.getElementById("statTaskCount");
-      const elProjB = document.getElementById("statProjectCountBar");
-      if (elProj)  elProj.innerText  = projectCount;
-      if (elTask)  elTask.innerText  = totalTasks;
-      if (elProjB) elProjB.innerText = projectCount;
+      if (project.start_date) dateValues.push(new Date(project.start_date + "T00:00:00"));
+      if (project.end_date) dateValues.push(new Date(project.end_date + "T00:00:00"));
+      goals.filter(goal => goal.date).forEach(goal => {
+        dateValues.push(new Date(goal.date + "T00:00:00"));
+      });
 
-      const pct = Math.min(projectCount * 20, 100);
-      const arc = document.getElementById("progressArc");
-      if (arc) arc.setAttribute("stroke-dasharray", `${pct}, 100`);
+      if (dateValues.length < 2) return null;
 
-      const taskBar = document.getElementById("taskProgressBar");
-      const projBar = document.getElementById("projProgressBar");
-      if (taskBar) taskBar.style.width = `${Math.min(totalTasks * 5, 100)}%`;
-      if (projBar) projBar.style.width = `${pct}%`;
+      const start = new Date(Math.min(...dateValues.map(date => date.getTime())));
+      const end = new Date(Math.max(...dateValues.map(date => date.getTime())));
+      const totalWindow = Math.max(1, end.getTime() - start.getTime());
+      const elapsed = Math.min(1, Math.max(0, (Date.now() - start.getTime()) / totalWindow));
+
+      return Math.round(elapsed * 100);
     }
+
+    function updateRightSidebar(myProjects) {
+      const totals = myProjects
+        .map(getProjectDeadlineProgress)
+        .filter(value => value !== null && !Number.isNaN(value));
+
+      const percent = totals.length
+        ? Math.round(totals.reduce((sum, value) => sum + value, 0) / totals.length)
+        : 0;
+
+      const deadlinePercent = document.getElementById("deadlinePercent");
+      const deadlineValue = document.getElementById("deadlineValue");
+      if (deadlinePercent) deadlinePercent.innerText = `${percent}%`;
+      if (deadlineValue) deadlineValue.innerText = `${percent}%`;
+
+      const arc = document.getElementById("progressArc");
+      if (arc) arc.setAttribute("stroke-dasharray", `${percent}, 100`);
+
+      const projBar = document.getElementById("projProgressBar");
+      if (projBar) projBar.style.width = `${percent}%`;
+    }
+
+    loadProjectSelector();
 
   });
   </script>

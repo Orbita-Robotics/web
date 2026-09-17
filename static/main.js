@@ -1,6 +1,33 @@
 document.addEventListener("DOMContentLoaded", () => {
 
   /* ========================================================================
+     THEME TOGGLE (runs on every page)
+     ======================================================================== */
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+
+  const applyTheme = (isDark) => {
+    document.body.classList.toggle("dark-mode", isDark);
+    if (themeToggleBtn) {
+      themeToggleBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      themeToggleBtn.textContent = isDark ? "☀" : "☾";
+      themeToggleBtn.title = isDark ? "Light mode" : "Dark mode";
+    }
+    localStorage.setItem("orbita-theme", isDark ? "dark" : "light");
+  };
+
+  const savedTheme = localStorage.getItem("orbita-theme");
+  const prefersDarkMode = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const initialDarkMode = savedTheme ? savedTheme === "dark" : prefersDarkMode;
+  applyTheme(initialDarkMode);
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      const isDark = !document.body.classList.contains("dark-mode");
+      applyTheme(isDark);
+    });
+  }
+
+  /* ========================================================================
      0. PROFILE PANEL & LOGOUT  (runs on every page)
      ======================================================================== */
   const avatarBtn    = document.getElementById("navAvatarBtn");
@@ -122,10 +149,10 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="project-team-row"></div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
-            <button class="gantt-btn append-task-trigger-btn" data-id="${project.id}" data-title="${project.title}">
+            <button class="gantt-btn append-task-trigger-btn" data-auth-only data-id="${project.id}" data-title="${project.title}">
               + Manage Tasks
             </button>
-            <button class="gantt-btn edit-project-trigger-btn" data-id="${project.id}" style="background:#475569;">
+            <button class="gantt-btn edit-project-trigger-btn" data-auth-only data-id="${project.id}" style="background:#475569;">
               ✎ Edit Project
             </button>
           </div>
@@ -634,9 +661,9 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
     document.getElementById("matEditId").value  = "";
     document.getElementById("matBomId").value   = bomId;
     matForm.reset();
-    document.getElementById("matStatus").value  = "En proceso";
-    document.getElementById("matModalTitle").innerText  = "Add Material Option";
-    document.getElementById("matSubmitBtn").innerText   = "Save Material";
+    document.getElementById("matStatus").value  = "In progress";
+    document.getElementById("matModalTitle").innerText  = "Add material";
+    document.getElementById("matSubmitBtn").innerText   = "Save material";
     calculateTotals();
     openMaterialModal();
   }
@@ -656,12 +683,12 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
     document.getElementById("matCategory").value     = material.tag || "";
     document.getElementById("matQty").value          = material.quantity || 1;
     document.getElementById("matPrice").value        = material.unit_price || "";
-    document.getElementById("matStatus").value       = material.original_currency || "En proceso";
+    document.getElementById("matStatus").value       = material.original_currency || "In progress";
     document.getElementById("matLink").value         = material.supplier_link || "";
     document.getElementById("matQuoteLink").value    = material.quote_link || "";
     document.getElementById("matJustification").value = material.justification || "";
-    document.getElementById("matModalTitle").innerText = "Edit Material";
-    document.getElementById("matSubmitBtn").innerText  = "Save Changes";
+    document.getElementById("matModalTitle").innerText = "Edit material";
+    document.getElementById("matSubmitBtn").innerText  = "Save changes";
     calculateTotals();
     openMaterialModal();
   }
@@ -735,8 +762,12 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
     currentBomsData = boms;
     bomListContainer.innerHTML = "";
 
+    const allMaterials = boms.flatMap(bom => bom.bom_materials || []);
+    const totalProjectPrice = allMaterials.reduce((sum, mat) => sum + (Number(mat.mxn_total) || 0), 0);
+
     boms.forEach(bom => {
       let rowsHtml = "";
+      const bomTotal = (bom.bom_materials || []).reduce((sum, mat) => sum + (Number(mat.mxn_total) || 0), 0);
 
       if (bom.bom_materials && bom.bom_materials.length > 0) {
         const sorted = [...bom.bom_materials].sort((a, b) =>
@@ -773,16 +804,19 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
           </tr>`;
         });
       } else {
-        rowsHtml = `<tr><td colspan="10" style="text-align:center; padding:24px; color:#64748b; font-style:italic;">No materials added yet. Click "+ Add Material" to begin.</td></tr>`;
+        rowsHtml = `<tr><td colspan="10" style="text-align:center; padding:24px; color:#64748b; font-style:italic;">No materials added yet. Click "+ Add material" to begin.</td></tr>`;
       }
 
       bomListContainer.insertAdjacentHTML("beforeend", `
         <div class="bom-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-            <h2 style="margin:0; font-size:18px;">${bom.name}</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0; font-size:18px;">${bom.name}</h2>
+              <div style="margin-top:6px; font-size:13px; color:#475569; font-weight:700;">BOM total: <span style="color:#16a34a;">$${bomTotal.toFixed(2)} MXN</span></div>
+            </div>
             <button class="add-mat-trigger" data-bom-id="${bom.id}"
               style="background:#0ea5e9; color:#fff; border:none; padding:8px 18px; border-radius:6px; cursor:pointer; font-weight:700;">
-              + Add Material
+              + Add material
             </button>
           </div>
           <div style="overflow-x:auto;">
@@ -805,6 +839,19 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
         </div>
       `);
     });
+
+    bomListContainer.insertAdjacentHTML("beforeend", `
+      <div class="bom-summary-card" style="display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; padding:18px 20px; border-radius:12px; margin-top:12px; box-shadow:0 10px 20px rgba(15,23,42,0.12);">
+        <div>
+          <div style="font-size:12px; letter-spacing:0.08em; text-transform:uppercase; opacity:0.75;">Total BOM</div>
+          <div style="font-size:30px; font-weight:800; margin-top:4px;">$${totalProjectPrice.toFixed(2)} MXN</div>
+        </div>
+        <div style="font-size:13px; opacity:0.85; text-align:right;">
+          <div>${allMaterials.length} tracked items</div>
+          <div style="margin-top:4px;">Across ${boms.length} BOM set${boms.length === 1 ? "" : "s"}</div>
+        </div>
+      </div>
+    `);
   }
 
   // ── Load BOMs on project change ────────────────────────────────────────────
@@ -822,7 +869,7 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
         const createRes = await fetch(`/api/projects/${projId}/boms`, {
           method:  "POST",
           headers: { "Content-Type": "application/json" },
-          body:    JSON.stringify({ name: "Master Production BOM" })
+          body:    JSON.stringify({ name: "Master production BOM" })
         });
         renderBoms([{ ...(await createRes.json()), bom_materials: [] }]);
       } else {
@@ -840,7 +887,7 @@ const bomMainCanvas = document.getElementById("bomMainCanvas");
     try {
       const res  = await fetch("/api/projects");
       const data = await res.json();
-      projectSelector.innerHTML = '<option value="">— Select Project to View BOMs —</option>';
+      projectSelector.innerHTML = '<option value="">— Select project to view BOMs —</option>';
       const list = Array.isArray(data) ? data : (data.projects || []);
       if (list.length > 0) {
         list.forEach(p => {

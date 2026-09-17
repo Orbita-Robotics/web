@@ -2,28 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Orbita — BOM & Materials</title>
+  <title>Orbita — BOM</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   
   <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='team.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='bom.css') }}" />
 </head>
-<body>
+<body class="{{ 'guest-mode' if session.get('guest') else '' }}" data-guest="{{ 'true' if session.get('guest') else 'false' }}">
 
   <header class="top-navbar">
     <div class="nav-brand">
-      <span class="brand-name">orbit<span>a</span></span>
+      <span class="brand-name">ORBITA</span>
       <div class="divider"></div>
-      <div class="tec-info"><strong>Tecnológico de Monterrey</strong> Hub</div>
+      <div class="tec-info"><strong>Humanoid Robotic Platform</strong></div>
     </div>
     <nav class="main-nav" aria-label="Main Navigation">
       <ul>
         <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
-        <li><a href="#"><span class="icon">▤</span> 3D Visualizer</a></li>
-        <li><a href="/bom" class="active"><span class="icon">⚙</span> BOM & Materials</a></li>
+        <li><a href="/bom" class="active"><span class="icon">⚙</span> BOM</a></li>
         <li><a href="/resources"><span class="icon">📄</span> Resources</a></li>
-        <li><a href="/team"><span class="icon">👥</span> Team Workspace</a></li>
+        <li><a href="/documents"><span class="icon">📎</span> Document Hub</a></li>
+        <li><a href="/visualizer"><span class="icon">▤</span> 3D Visualizer</a></li>
       </ul>
     </nav>
     <div class="user-actions">
@@ -48,12 +48,14 @@
     </div>
   </header>
 
+  <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+
   <main class="bom-container" id="bomMainCanvas">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;">
       <div>
         <h1 style="margin: 0; font-size: 24px; color: #1e293b;">Bill of Materials</h1>
         <p style="margin: 4px 0 0 0; color: #64748b;">Manage purchasing templates and compare supplier options.</p>
-        <p id="liveExchangeRate" style="font-size: 12px; color: #0ea5e9; font-weight: 600; margin-top: 8px;">Fetching Live USD/MXN Exchange Rate...</p>
+        <p id="liveExchangeRate" style="font-size: 12px; color: #0ea5e9; font-weight: 600; margin-top: 8px;">Fetching live USD/MXN exchange rate...</p>
       </div>
       
       <select id="bomProjectSelector" style="padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-family: inherit; font-weight: 600;">
@@ -66,11 +68,11 @@
     </div>
   </main>
 
-  <div id="materialModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.6); backdrop-filter:blur(4px); z-index:9999; justify-content:center; align-items:center;">
+  <div id="materialModal" data-auth-only class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.6); backdrop-filter:blur(4px); z-index:9999; justify-content:center; align-items:center;">
     <div class="modal-card" style="background:#fff; border-radius:12px; width:90%; max-width:620px; display:flex; flex-direction:column; overflow:hidden; max-height:90vh;">
 
       <header class="modal-header" style="background:#1e293b; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
-        <h3 id="matModalTitle" style="color:#fff; margin:0; font-size:16px;">Add Material Option</h3>
+        <h3 id="matModalTitle" style="color:#fff; margin:0; font-size:16px;">Add material</h3>
         <button type="button" id="closeMatModal" style="background:none; border:none; color:#fff; font-size:28px; cursor:pointer; line-height:1; padding:0 8px;">&times;</button>
       </header>
 
@@ -104,11 +106,11 @@
             <div class="input-group" style="flex:1; margin-bottom:0;">
               <label class="form-label">Status</label>
               <select id="matStatus" class="form-input">
-                <option value="En proceso">En proceso</option>
+                <option value="In progress">In progress</option>
                 <option value="Purchased">Purchased</option>
-                <option value="Comprado">Comprado</option>
-                <option value="Entregado">Entregado</option>
-                <option value="No hay stock">No hay stock</option>
+                <option value="Delivered">Delivered</option>
+                <option value="In inventory">In inventory</option>
+                <option value="Out of stock">Out of stock</option>
               </select>
             </div>
           </div>

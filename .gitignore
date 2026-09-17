@@ -19,3 +19,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# User-uploaded STEP files — store these in persistent object storage in production
+uploads/

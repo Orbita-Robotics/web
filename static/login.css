@@ -4,15 +4,17 @@
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
-  --navy:       #002855;
-  --navy-mid:   #004B8D;
-  --teal:       #1a9e8f;
-  --bg:         #f2f4f7;
-  --surface:    #ffffff;
-  --border:     #dde3ec;
-  --text-1:     #0f1f38;
-  --text-2:     #4a5c78;
-  --text-3:     #8fa0bc;
+  --navy:       #2b2b2b;
+  --navy-mid:   #473d9d;
+  --teal:       #3571af;
+  --bg:         #eef1ff;
+  --surface:    #faf9ff;
+  --border:     rgba(71, 61, 157, 0.18);
+  --text-1:     #2b2b2b;
+  --text-2:     #473d9d;
+  --text-3:     #777777;
+  --orange:     #f2601d;
+  --red:        #be2548;
   --radius-sm:  8px;
 }
 
@@ -35,7 +37,7 @@ body {
 /* ─── Left Panel (Visuals) ─── */
 .login-visuals {
   flex: 1; /* Takes up remaining space */
-  background: var(--navy);
+  background: #2b2b2b;
   display: flex; 
   flex-direction: column;
   justify-content: center;
@@ -53,7 +55,7 @@ body {
 .login-visuals::after {
   content: ''; position: absolute;
   width: 220px; height: 220px; border-radius: 50%;
-  background: rgba(26,158,143,.15); bottom: 40px; left: -60px;
+  background: rgba(71,61,157,.22); bottom: 40px; left: -60px;
 }
 
 .login-brand {
@@ -69,7 +71,7 @@ body {
 .brand-name {
   font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.3px;
 }
-.brand-name span { color: var(--teal); font-weight: 400; }
+.brand-name span { color: var(--orange); font-weight: 400; }
 
 .login-headline {
   position: relative; z-index: 2;
@@ -78,7 +80,7 @@ body {
   margin-bottom: 16px;
 }
 .login-headline em {
-  font-style: italic; color: #7ecfc8; font-family: 'Fraunces', serif;
+  font-style: italic; color: #a49be8; font-family: 'Fraunces', serif;
 }
 .login-tagline {
   font-size: 15px; color: rgba(255,255,255,.6);
@@ -110,11 +112,11 @@ body {
   }
   
   /* Increased sizes for all rings */
-  .o-ring-1 { width: 135px; height: 135px; border-color: rgba(26,158,143,.35); }
-  .o-ring-2 { width: 225px; height: 225px; border-color: rgba(232,134,10,.28); }
-  .o-ring-3 { width: 324px; height: 324px; border-color: rgba(106,79,170,.28); }
+  .o-ring-1 { width: 135px; height: 135px; border-color: rgba(53,113,175,.55); }
+  .o-ring-2 { width: 225px; height: 225px; border-color: rgba(242,96,29,.42); }
+  .o-ring-3 { width: 324px; height: 324px; border-color: rgba(71,61,157,.42); }
   /* Last orbit made much more visible with a thicker border and higher opacity */
-  .o-ring-4 { width: 435px; height: 435px; border-color: rgba(201,64,48,.65); border-width: 1.5px; }
+  .o-ring-4 { width: 435px; height: 435px; border-color: rgba(190,37,72,.75); border-width: 1.5px; }
 
   .o-center {
     position: absolute;
@@ -149,23 +151,23 @@ body {
   
   /* Ring 1 (Radius: 67.5px) | Planet width: 20px (Half: 10px) | Left: 67.5 - 10 = 57.5px */
   .o-c1 { animation-duration: 7s; }
-  .o-p1 { width: 20px; height: 20px; background: #1a9e8f; top: -10px; left: 57.5px; }
+  .o-p1 { width: 20px; height: 20px; background: #3571af; top: -10px; left: 57.5px; }
 
   /* Ring 2 (Radius: 112.5px) | Planet width: 24px (Half: 12px) | Left: 112.5 - 12 = 100.5px */
   .o-c2 { animation-duration: 13s; }
-  .o-p2 { width: 24px; height: 24px; background: #e8860a; top: -12px; left: 100.5px; }
+  .o-p2 { width: 24px; height: 24px; background: #f2601d; top: -12px; left: 100.5px; }
 
   /* Ring 3 (Radius: 162px) | Planet width: 22px (Half: 11px) | Left: 162 - 11 = 151px */
   .o-c3 { animation-duration: 20s; }
-  .o-p3 { width: 22px; height: 22px; background: #6a4faa; top: -11px; left: 151px; }
+  .o-p3 { width: 22px; height: 22px; background: #473d9d; top: -11px; left: 151px; }
 
   /* Ring 3b (Radius: 162px) | Planet width: 16px (Half: 8px) | Left: 162 - 8 = 154px */
   .o-c3b { animation-duration: 20s; animation-delay: -10s; }
-  .o-p3b { width: 16px; height: 16px; background: #2e8b57; top: -8px; left: 154px; }
+  .o-p3b { width: 16px; height: 16px; background: #3571af; top: -8px; left: 154px; }
 
   /* Ring 4 (Radius: 217.5px) | Planet width: 26px (Half: 13px) | Left: 217.5 - 13 = 204.5px */
   .o-c4 { animation-duration: 30s; }
-  .o-p4 { width: 26px; height: 26px; background: #c94030; top: -13px; left: 204.5px; }
+  .o-p4 { width: 26px; height: 26px; background: #be2548; top: -13px; left: 204.5px; }
 
   @keyframes orbit-spin {
     from { transform: rotate(0deg); }
@@ -176,7 +178,7 @@ body {
   .login-panel {
     /* Increased width and padding for a larger login section */
     width: 1000px; flex-shrink: 0;
-    background: #fff;
+    background: var(--surface);
     display: flex; flex-direction: column;
     justify-content: center;
     padding: 64px 60px;
@@ -217,6 +219,18 @@ fieldset { border: none; }
 }
 .form-link { font-size: 13px; color: var(--navy-mid); text-decoration: none; font-weight: 500;}
 .form-link:hover { text-decoration: underline; }
+
+.guest-link {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guest-link:hover { color: var(--navy-mid); text-decoration: underline; }
 
 .login-btn {
   width: 100%; padding: 14px; background: var(--navy); color: #fff;
