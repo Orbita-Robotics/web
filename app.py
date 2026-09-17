@@ -1,5 +1,6 @@
 import os
 import json
+import urllib.parse
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -360,14 +361,41 @@ def api_documents_post():
     auth_error = require_authenticated_user()
     if auth_error:
         return auth_error
-    data = request.get_json() or {}
-    title = (data.get('title') or '').strip()
-    url = (data.get('url') or '').strip()
-    project_id = (data.get('project_id') or '').strip()
-    doc_type = (data.get('type') or 'file').strip()
 
-    if not title or not url:
-        return jsonify({"error": "Title and URL are required"}), 400
+    if request.mimetype == 'multipart/form-data' or 'file' in request.files:
+        title = (request.form.get('title') or '').strip()
+        url = (request.form.get('url') or '').strip()
+        project_id = (request.form.get('project_id') or '').strip()
+        doc_type = (request.form.get('type') or 'file').strip()
+        uploaded = request.files.get('file')
+
+        if not title:
+            return jsonify({"error": "Title is required"}), 400
+
+        if uploaded and uploaded.filename:
+            filename = secure_filename(uploaded.filename)
+            base_name, extension = os.path.splitext(filename)
+            candidate = filename
+            counter = 1
+            while os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], candidate)):
+                candidate = f"{base_name}_{counter}{extension}"
+                counter += 1
+
+            upload_path = os.path.join(app.config['UPLOAD_FOLDER'], candidate)
+            uploaded.save(upload_path)
+            url = url_for('download_step_file', filename=candidate, _external=True)
+        elif not url:
+            return jsonify({"error": "A file or document URL is required"}), 400
+
+    else:
+        data = request.get_json() or {}
+        title = (data.get('title') or '').strip()
+        url = (data.get('url') or '').strip()
+        project_id = (data.get('project_id') or '').strip()
+        doc_type = (data.get('type') or 'file').strip()
+
+        if not title or not url:
+            return jsonify({"error": "Title and valid URL are required"}), 400
 
     documents = load_documents()
     item = {
@@ -390,10 +418,28 @@ def api_documents_delete(document_id):
         return auth_error
     documents = load_documents()
     original_count = len(documents)
-    filtered = [doc for doc in documents if doc.get('id') != document_id]
+    filtered = []
+    deleted_file = None
+
+    for doc in documents:
+        if doc.get('id') == document_id:
+            deleted_file = doc.get('url')
+            continue
+        filtered.append(doc)
 
     if len(filtered) == original_count:
         return jsonify({"error": "Document not found"}), 404
+
+    if deleted_file:
+        try:
+            parsed = urllib.parse.urlparse(deleted_file)
+            filename = os.path.basename(parsed.path) if parsed.path else os.path.basename(deleted_file)
+            if filename and filename not in {'.', ''}:
+                file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+        except Exception:
+            pass
 
     save_documents(filtered)
     return jsonify({"message": "Document deleted"}), 200

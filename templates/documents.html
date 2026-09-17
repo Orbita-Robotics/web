@@ -42,7 +42,7 @@
       <ul>
         <li><a href="/dashboard"><span class="icon">▣</span> Project Overview</a></li>
         <li><a href="/bom"><span class="icon">⚙</span> BOM</a></li>
-        <li><a href="/resources"><span class="icon">📄</span> Resources</a></li>
+        <li><a href="/resources"><span class="icon">📄</span> Literature</a></li>
         <li><a href="/documents" class="active"><span class="icon">📎</span> Document Hub</a></li>
         <li><a href="/visualizer"><span class="icon">▤</span> 3D Visualizer</a></li>
       </ul>
@@ -82,7 +82,7 @@
     <div class="doc-grid">
       <aside class="panel" data-auth-only>
         <div class="panel-body">
-          <form id="documentForm">
+          <form id="documentForm" enctype="multipart/form-data">
             <div class="field">
               <label for="docProject">Project</label>
               <select id="docProject">
@@ -95,7 +95,11 @@
             </div>
             <div class="field">
               <label for="docUrl">Link</label>
-              <input id="docUrl" type="url" placeholder="https://..." required />
+              <input id="docUrl" type="url" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="docFile">Upload from computer</label>
+              <input id="docFile" type="file" />
             </div>
             <div class="field">
               <label for="docType">Type</label>
@@ -203,26 +207,41 @@
 
     documentForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const payload = {
-        project_id: docProject.value,
-        title: document.getElementById('docTitle').value.trim(),
-        url: document.getElementById('docUrl').value.trim(),
-        type: document.getElementById('docType').value
-      };
 
-      if (!payload.title || !payload.url) return;
+      const title = document.getElementById('docTitle').value.trim();
+      const url = document.getElementById('docUrl').value.trim();
+      const fileInput = document.getElementById('docFile');
+      const selectedFile = fileInput.files && fileInput.files[0];
+
+      if (!title || (!url && !selectedFile)) {
+        alert('Please add a title and either a link or a file upload.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('project_id', docProject.value || '');
+      formData.append('title', title);
+      formData.append('type', document.getElementById('docType').value);
+
+      if (url) {
+        formData.append('url', url);
+      }
+      if (selectedFile) {
+        formData.append('file', selectedFile);
+      }
 
       const res = await fetch('/api/documents', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: formData
       });
+
+      const result = await res.json().catch(() => ({}));
 
       if (res.ok) {
         documentForm.reset();
         await loadDocuments();
       } else {
-        alert('Could not add document.');
+        alert(result.error || 'Could not add document.');
       }
     });
 
