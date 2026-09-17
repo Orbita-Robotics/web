@@ -107,11 +107,11 @@
 
 /* ── Tree canvas ── */
 .tree-canvas {
-  background: #f9fbff;
+  background: #fff;
   border-radius: 16px;
   border: 1px solid rgba(43, 43, 43, 0.12);
   height: 640px;
-  box-shadow: 0 4px 24px rgba(43, 43, 43, 0.04);
+  box-shadow: none;
   display: none;
 }
 
@@ -143,10 +143,10 @@
 }
 
 .tree-ctrl-btn:hover {
-  background: #f0f9ff;
-  border-color: #0ea5e9;
-  color: #0ea5e9;
-  box-shadow: 0 2px 8px rgba(14,165,233,0.2);
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #2b2b2b;
+  box-shadow: none;
 }
 
 .tree-ctrl-divider {
@@ -289,7 +289,7 @@
 .modal-body {
   overflow-y: auto;
   padding: 20px;
-  background: #f1f5f9;
+  background: #ffffff;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -314,13 +314,13 @@
 }
 
 .notes-block {
-  background: #f8fafc;
+  background: #fff;
   border-color: #e2e8f0;
 }
 
 .examples-block {
-  background: #f0f9ff;
-  border: 1px dashed #7dd3fc;
+  background: #fff;
+  border: 1px solid #e2e8f0;
 }
 
 .block-title {
@@ -570,9 +570,9 @@ body.dark-mode .pros-cons-row {
 }
 
 .paper-select-item:hover {
-  background: #f0f9ff;
-  border-color: #7dd3fc;
-  transform: translateX(2px);
+  background: #fff;
+  border-color: #cbd5e1;
+  transform: none;
 }
 
 .paper-select-item-title {
@@ -584,7 +584,7 @@ body.dark-mode .pros-cons-row {
 }
 
 .paper-select-item-arrow {
-  color: #0ea5e9;
+  color: #2b2b2b;
   font-size: 18px;
   font-weight: 700;
   flex-shrink: 0;

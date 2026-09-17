@@ -17,6 +17,14 @@
   let el = {};
 
   document.addEventListener("DOMContentLoaded", () => {
+    initializeResourcesPage();
+  });
+
+  if (document.readyState !== "loading") {
+    initializeResourcesPage();
+  }
+
+  function initializeResourcesPage() {
     el = {
       /* page */
       treeCanvas:       $("treeCanvas"),
@@ -111,7 +119,7 @@
 
     setupListeners();
     init();
-  });
+  }
 
   /* ────────────────────────────────────────────────────────────
      EVENT LISTENERS
@@ -199,17 +207,27 @@
       const list = Array.isArray(data) ? data : (data.projects || []);
 
       el.projectSelector.innerHTML = "";
+      el.projectSelector.disabled = false;
+
+      if (!list.length) {
+        el.projectSelector.appendChild(makeOption("", "No projects available"));
+        el.projectSelector.disabled = true;
+        showPlaceholder("No projects found. Create a project first.");
+        return;
+      }
+
       el.projectSelector.appendChild(makeOption("", "— Select a project —"));
       list.forEach(p => el.projectSelector.appendChild(
         makeOption(p.id, p.title || p.name || "Untitled project")
       ));
 
-      if (!list.length) showPlaceholder("No projects found. Create a project first.");
+      showPlaceholder("Select a project to map its literature diagram.");
     } catch (err) {
       console.error("[Resources] loadProjects:", err);
       el.projectSelector.innerHTML = "";
-      el.projectSelector.appendChild(makeOption("", "Error loading projects"));
-      showPlaceholder("Could not load projects. Check the browser console.");
+      el.projectSelector.disabled = true;
+      el.projectSelector.appendChild(makeOption("", "No projects available"));
+      showPlaceholder("Could not load projects. Check the browser console or create a project first.");
     }
   }
 
@@ -348,15 +366,15 @@
             return `{midx|${idx}}\n${lines}${extra}`;
           },
           rich: {
-            root: { color: "#0ea5e9", fontWeight: "bold", fontSize: 15 },
-            idx:  { color: "#0ea5e9", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
-            midx: { color: "#7c3aed", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            root: { color: "#2b2b2b", fontWeight: "bold", fontSize: 15 },
+            idx:  { color: "#2b2b2b", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            midx: { color: "#2b2b2b", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
             t:    { color: "#1e293b", fontSize: 12, fontFamily: "'Plus Jakarta Sans', sans-serif", lineHeight: 20 },
-            more: { color: "#94a3b8", fontSize: 11, fontStyle: "italic" }
+            more: { color: "#64748b", fontSize: 11, fontStyle: "italic" }
           }
         },
 
-        lineStyle: { color: "#cbd5e1", width: 1.5, curveness: 0.42 },
+        lineStyle: { color: "#d9d9d9", width: 1.5, curveness: 0.42 },
 
         emphasis: {
           focus: "descendant",
@@ -388,7 +406,7 @@
       isRoot: true,
       children: [],
       symbolSize: 14,
-      itemStyle: { color: "#1e293b", borderColor: "#475569", borderWidth: 2 }
+      itemStyle: { color: "#ffffff", borderColor: "#2b2b2b", borderWidth: 2 }
     };
 
     const nodeMap = new Map();
@@ -403,8 +421,8 @@
         children: [],
         symbolSize: multi ? 14 : 10,
         itemStyle: {
-          color: multi ? "#7c3aed" : "#0ea5e9",
-          borderColor: multi ? "#6d28d9" : "#0284c7",
+          color: "#ffffff",
+          borderColor: "#2b2b2b",
           borderWidth: 2
         }
       });

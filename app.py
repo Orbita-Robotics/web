@@ -247,7 +247,23 @@ def update_project(project_id):
     if auth_error:
         return auth_error
     data = request.get_json()
-    member_ids = [str(m) for m in data.get('members', [])]
+
+    raw_members = data.get('members', []) or []
+    member_ids = []
+    seen_ids = set()
+    for member in raw_members:
+        if member is None:
+            continue
+        if isinstance(member, dict):
+            member = member.get('user_id') or member.get('id')
+        if member is None:
+            continue
+        value = str(member).strip()
+        if not value or value.lower() in {'null', 'none', '[object object]'}:
+            continue
+        if value not in seen_ids:
+            member_ids.append(value)
+            seen_ids.add(value)
 
     # Re-fetch created_by so the creator can never be removed from a project
     creator_id = None
@@ -259,11 +275,18 @@ def update_project(project_id):
     if creator_id and creator_id not in member_ids:
         member_ids = [creator_id] + member_ids
 
+    start_date = data.get("start_date")
+    end_date = data.get("end_date")
+    if start_date == "":
+        start_date = None
+    if end_date == "":
+        end_date = None
+
     project_payload = {
         "title":       data.get("title"),
         "description": data.get("description"),
-        "start_date":  data.get("start_date"),
-        "end_date":    data.get("end_date")
+        "start_date":  start_date,
+        "end_date":    end_date
     }
 
     try:

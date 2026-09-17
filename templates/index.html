@@ -91,7 +91,7 @@
           <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px;">
             <div class="card-headline">
               <h2>Project Goals</h2>
-              <p>Long-term milestones, not task-by-task tracking.</p>
+              <p>long-term goals</p>
             </div>
           </header>
           <div class="card-body" id="goalsPanel">
@@ -105,7 +105,6 @@
         <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;">
           <div class="card-headline">
             <h2>Project Roadmap</h2>
-            <p>Quarterly and monthly milestone planning for public-facing open-source project work.</p>
           </div>
           <span class="badge" id="ganttBadge" style="background: var(--blue-light); color: var(--navy-mid);">Ready</span>
         </header>
@@ -260,9 +259,12 @@
 
       projectOverviewCard.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:12px;">
-          <div>
-            <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-3); font-weight:700; margin:0 0 8px;">Current Project</p>
-            <h3 style="margin:0; color:var(--navy); font-size:22px;">${project.title}</h3>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div>
+              <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-3); font-weight:700; margin:0 0 8px;">Current Project</p>
+              <h3 style="margin:0; color:var(--navy); font-size:22px;">${project.title}</h3>
+            </div>
+            ${isGuest ? "" : `<button type="button" id="editProjectDescriptionBtn" data-project-id="${project.id}" style="background:transparent; border:1px solid var(--border); color:var(--navy-mid); border-radius:8px; padding:7px 10px; font-weight:700; cursor:pointer; font-size:12px;">Edit description</button>`}
           </div>
           <p style="margin:0; color:var(--text-2); line-height:1.7;">${project.description || "Open-source project overview is being prepared."}</p>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -275,6 +277,53 @@
           </div>
         </div>
       `;
+
+      const editBtn = document.getElementById("editProjectDescriptionBtn");
+      if (editBtn) {
+        editBtn.addEventListener("click", async () => {
+          const projectId = editBtn.getAttribute("data-project-id");
+          const currentDescription = project.description || "";
+          const updatedDescription = window.prompt("Edit the current project description:", currentDescription);
+
+          if (updatedDescription === null) return;
+
+          const trimmed = updatedDescription.trim();
+          if (!trimmed) {
+            alert("Project description cannot be empty.");
+            return;
+          }
+
+          try {
+            const members = (project.project_members || [])
+              .map(member => member && (member.user_id || member.id))
+              .filter(value => typeof value === "string" && value.trim());
+
+            const payload = {
+              title: project.title,
+              description: trimmed,
+              start_date: project.start_date || null,
+              end_date: project.end_date || null,
+              members: members
+            };
+
+            const response = await fetch(`/api/projects/${projectId}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({}));
+              throw new Error(errorData.error || "Failed to update project description.");
+            }
+
+            await loadProjectSelector();
+          } catch (err) {
+            console.error("Project description update failed:", err);
+            alert(err.message || "Unable to update the project description.");
+          }
+        });
+      }
 
       renderGoalsPanel(project.id);
     }
