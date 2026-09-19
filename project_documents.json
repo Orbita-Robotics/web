@@ -1,5 +1,29 @@
 [
   {
+    "id": 5,
+    "title": "Unitree Go2 Webpage",
+    "url": "https://www.unitree.com/go2",
+    "type": "other",
+    "project_id": "97ed7b23-8688-4b7f-9c2f-92b1ae370233",
+    "created_by": "BNovauMartinez"
+  },
+  {
+    "id": 4,
+    "title": "Xcuincle Documentation",
+    "url": "http://10.22.152.193:1717/uploads/Documentacion_Unitree_Go2.pdf",
+    "type": "document",
+    "project_id": "97ed7b23-8688-4b7f-9c2f-92b1ae370233",
+    "created_by": "BNovauMartinez"
+  },
+  {
+    "id": 4,
+    "title": "Go2 User Manual",
+    "url": "http://10.22.152.193:1717/uploads/go2_usermanual.pdf",
+    "type": "document",
+    "project_id": "97ed7b23-8688-4b7f-9c2f-92b1ae370233",
+    "created_by": "BNovauMartinez"
+  },
+  {
     "id": 2,
     "title": "Introduction to Humanoid Robotics",
     "url": "http://192.168.100.74:1717/uploads/Introduction_to_Humanoid_Robotics-_-_.pdf",

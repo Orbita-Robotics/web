@@ -87,24 +87,13 @@
           </div>
         </article>
 
-        <article class="card venn-card">
-          <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px;">
-            <div class="card-headline">
-              <h2>Project Goals</h2>
-              <p>long-term goals</p>
-            </div>
-          </header>
-          <div class="card-body" id="goalsPanel">
-            <p style="color: var(--text-3); font-size: 14px;">Loading project goals...</p>
-          </div>
-        </article>
-
       </div>
 
       <article class="card" style="margin-bottom: 0;">
-        <header class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;">
+        <header class="card-header roadmap-header" style="border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;">
           <div class="card-headline">
-            <h2>Project Roadmap</h2>
+            <h2>Development Timeline</h2>
+            <p>Set the dates for each stage directly on the page.</p>
           </div>
           <span class="badge" id="ganttBadge" style="background: var(--blue-light); color: var(--navy-mid);">Ready</span>
         </header>
@@ -254,9 +243,6 @@
     function renderProjectOverview(project) {
       if (!projectOverviewCard) return;
 
-      const goals = loadRoadmapGoals(project.id);
-      const recentGoal = goals.length ? goals[0].title : "No public roadmap goals created yet.";
-
       projectOverviewCard.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:12px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
@@ -270,10 +256,6 @@
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <span style="background: var(--blue-light); color: var(--navy-mid); padding:5px 9px; border-radius:999px; font-size:11px; font-weight:700;">${project.start_date || "TBD"}</span>
             <span style="background: var(--teal-light); color: var(--teal); padding:5px 9px; border-radius:999px; font-size:11px; font-weight:700;">${project.end_date || "Open timeline"}</span>
-          </div>
-          <div style="border-top:1px solid var(--border); padding-top:12px;">
-            <p style="margin:0; font-size:12px; color:var(--text-3); text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Next milestone</p>
-            <p style="margin:8px 0 0; color:var(--navy); font-weight:600;">${recentGoal}</p>
           </div>
         </div>
       `;
@@ -383,6 +365,48 @@
       });
     }
 
+    const STAGES = [
+      { key: "research", label: "Research", description: "Explore the problem and define requirements." },
+      { key: "development", label: "Design & development", description: "Design, build, and iterate on the solution." },
+      { key: "testing", label: "Testing", description: "Validate the result and prepare the next release." }
+    ];
+
+    function formatDate(date) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function addDays(date, days) {
+      const result = new Date(date);
+      result.setDate(result.getDate() + days);
+      return result;
+    }
+
+    function getProjectSchedule(project) {
+      const store = JSON.parse(localStorage.getItem("orbita-project-schedules") || "{}");
+      if (store[project.id] && STAGES.every(stage => store[project.id][stage.key])) return store[project.id];
+
+      const start = project.start_date ? new Date(`${project.start_date}T00:00:00`) : new Date();
+      const projectEnd = project.end_date ? new Date(`${project.end_date}T00:00:00`) : addDays(start, 84);
+      const totalDays = Math.max(3, Math.ceil((projectEnd - start) / 86400000));
+      const stageDays = Math.max(1, Math.round(totalDays / 3));
+      const schedule = {};
+
+      STAGES.forEach((stage, index) => {
+        const stageStart = addDays(start, index * stageDays);
+        const stageEnd = index === STAGES.length - 1 ? projectEnd : addDays(stageStart, stageDays - 1);
+        schedule[stage.key] = { start: formatDate(stageStart), end: formatDate(stageEnd) };
+      });
+
+      saveProjectSchedule(project.id, schedule);
+      return schedule;
+    }
+
+    function saveProjectSchedule(projectId, schedule) {
+      const store = JSON.parse(localStorage.getItem("orbita-project-schedules") || "{}");
+      store[projectId] = schedule;
+      localStorage.setItem("orbita-project-schedules", JSON.stringify(store));
+    }
+
     function renderProjectRoadmaps(projects) {
       const container = document.getElementById("ganttChartsContainer");
       const badge = document.getElementById("ganttBadge");
@@ -395,54 +419,76 @@
         return;
       }
 
-      const COLORS = ["var(--navy-mid)", "var(--teal)", "var(--orange)", "var(--green)"];
-      container.innerHTML = "";
-
-      projects.forEach((project, index) => {
-        const goals = loadRoadmapGoals(project.id);
-        const currentlySelected = projectSelector && projectSelector.value === String(project.id);
-        const color = COLORS[index % COLORS.length];
-
-        const wrapper = document.createElement("div");
-        wrapper.style.cssText = index < projects.length - 1 ? "margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--border);" : "";
-
-        let barsHtml = "";
-        if (!goals.length) {
-          barsHtml = '<p style="margin:0; padding-left:8px; color:var(--text-3); font-size:12px;">No roadmap goals created yet. Use the project goals panel to add a 2-week to 1-month milestone.</p>';
-        } else {
-          const dates = goals.filter(goal => goal.date).map(goal => new Date(goal.date + "T00:00:00").getTime());
-          const min = dates.length ? new Date(Math.min(...dates)) : new Date();
-          const max = dates.length ? new Date(Math.max(...dates)) : new Date();
-          const start = new Date(min); start.setDate(start.getDate() - 10);
-          const end = new Date(max); end.setDate(end.getDate() + 10);
-          const total = end - start || 86400000;
-
-          barsHtml = goals.map((goal, i) => {
-            const date = goal.date ? new Date(goal.date + "T00:00:00") : new Date();
-            const left = ((date - start) / total) * 100;
-            const width = 18;
-            const label = goal.date ? new Date(goal.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Open";
-            const accent = COLORS[(index + i) % COLORS.length];
-
-            return `
-              <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
-                <div style="width: 150px; flex-shrink:0; font-size:12px; color:var(--text-2); font-weight:600;">${goal.title}</div>
-                <div style="flex:1; position:relative; height:24px; background:var(--bg); border-radius:6px; overflow:hidden; border:1px solid var(--border);">
-                  <div style="position:absolute; left:${Math.max(0, left)}%; width:${width}%; height:100%; background:${accent}; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;">${label}</div>
+      const allStages = projects.flatMap(project => Object.values(getProjectSchedule(project)));
+      const timelineStart = new Date(Math.min(...allStages.map(stage => new Date(`${stage.start}T00:00:00`).getTime())));
+      const timelineEnd = new Date(Math.max(...allStages.map(stage => new Date(`${stage.end}T00:00:00`).getTime())));
+      const timelineDays = Math.max(1, Math.ceil((timelineEnd - timelineStart) / 86400000) + 1);
+      const months = [];
+      const monthCursor = new Date(timelineStart);
+      monthCursor.setDate(1);
+      while (monthCursor <= timelineEnd) {
+        const left = Math.max(0, ((monthCursor - timelineStart) / 86400000) / timelineDays * 100);
+        months.push(`<span style="left:${left}%;" title="${monthCursor.toLocaleDateString("en-US", { month: "long", year: "numeric" })}">${monthCursor.toLocaleDateString("en-US", { month: "short" })}</span>`);
+        monthCursor.setMonth(monthCursor.getMonth() + 1);
+      }
+      container.innerHTML = `
+        <div class="gantt-legend">
+          ${STAGES.map(stage => `<span><i class="gantt-dot gantt-dot-${stage.key}"></i>${stage.label}</span>`).join("")}
+          <span class="gantt-save-note">Dates are saved on this device</span>
+        </div>
+        <div class="gantt-months" aria-label="Timeline months">
+          <span class="gantt-months-label">Months</span>
+          <div class="gantt-month-scale">${months.join("")}</div>
+          <span></span>
+        </div>
+        <div class="gantt-scroll">
+          <div class="gantt-grid">
+            ${STAGES.map(stage => `
+              <section class="gantt-stage-section">
+                <div class="gantt-stage-heading">
+                  <div class="gantt-stage-title"><i class="gantt-dot gantt-dot-${stage.key}"></i><h3>${stage.label}</h3></div>
+                  <p>${stage.description}</p>
                 </div>
-              </div>
-            `;
-          }).join("");
-        }
-
-        wrapper.innerHTML = `
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-            <div style="width:10px; height:10px; border-radius:50%; background:${color};"></div>
-            <h3 style="margin:0; font-size:16px; color:${currentlySelected ? "var(--navy)" : "var(--text-1)"};">${project.title}</h3>
+                <div class="gantt-grid-head"><span>Project</span><span>Schedule</span></div>
+                ${projects.map(project => {
+                  const schedule = getProjectSchedule(project);
+                  const dates = schedule[stage.key];
+                  const start = new Date(`${dates.start}T00:00:00`);
+                  const end = new Date(`${dates.end}T00:00:00`);
+                  const left = Math.max(0, ((start - timelineStart) / 86400000) / timelineDays * 100);
+                  const width = Math.max(2, ((end - start) / 86400000 + 1) / timelineDays * 100);
+                  return `<div class="gantt-stage-project-row">
+                    <div class="gantt-stage-project-name">${project.title}</div>
+                    <div class="gantt-track"><div class="gantt-bar gantt-bar-${stage.key}" style="left:${left}%; width:${Math.min(width, 100 - left)}%;" title="${stage.label}: ${dates.start} to ${dates.end}"></div></div>
+                    <div class="gantt-date-fields">
+                      <input type="date" data-project-id="${project.id}" data-stage="${stage.key}" data-date-part="start" value="${dates.start}" aria-label="${project.title} ${stage.label} start date">
+                      <span aria-hidden="true">to</span>
+                      <input type="date" data-project-id="${project.id}" data-stage="${stage.key}" data-date-part="end" value="${dates.end}" aria-label="${project.title} ${stage.label} end date">
+                    </div>
+                  </div>`;
+                }).join("")}
+              </section>
+            `).join("")}
           </div>
-          ${barsHtml}
-        `;
-        container.appendChild(wrapper);
+        </div>
+      `;
+
+      container.querySelectorAll(".gantt-date-fields input").forEach(input => {
+        const saveDateChange = event => {
+          const target = event.currentTarget;
+          if (!target.value) return;
+          const project = projects.find(item => String(item.id) === String(target.dataset.projectId));
+          if (!project) return;
+          const schedule = getProjectSchedule(project);
+          schedule[target.dataset.stage][target.dataset.datePart] = target.value;
+          if (schedule[target.dataset.stage].end < schedule[target.dataset.stage].start) {
+            schedule[target.dataset.stage].end = schedule[target.dataset.stage].start;
+          }
+          saveProjectSchedule(project.id, schedule);
+          renderProjectRoadmaps(projects);
+        };
+        input.addEventListener("change", saveDateChange);
+        input.addEventListener("input", saveDateChange);
       });
     }
 

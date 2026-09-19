@@ -361,6 +361,38 @@ body.guest-mode [data-auth-only] {
   color: var(--navy);
 }
 
+.roadmap-header { align-items: flex-start; }
+.roadmap-header .card-headline p { margin-top: 5px; color: var(--text-3); font-size: 12px; }
+
+.gantt-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 18px; color: var(--text-2); font-size: 11px; font-weight: 700; }
+.gantt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.gantt-save-note { margin-left: auto; color: var(--text-3); font-weight: 500; }
+.gantt-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.gantt-dot-research, .gantt-bar-research { background: var(--navy-mid); }
+.gantt-dot-development, .gantt-bar-development { background: var(--teal); }
+.gantt-dot-testing, .gantt-bar-testing { background: var(--orange); }
+.gantt-scroll { overflow-x: auto; padding-bottom: 4px; }
+.gantt-grid { min-width: 760px; }
+.gantt-months { display: grid; grid-template-columns: 220px minmax(180px, 1fr) 238px; gap: 12px; min-width: 760px; margin: 4px 0 2px; color: var(--text-3); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.gantt-months-label { padding-bottom: 8px; }
+.gantt-month-scale { position: relative; height: 25px; border-bottom: 1px solid var(--border); }
+.gantt-month-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: 9px; letter-spacing: 0; }
+.gantt-month-scale span:first-child { transform: none; }
+.gantt-stage-section { border-top: 1px solid var(--border); padding: 18px 0 14px; }
+.gantt-stage-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.gantt-stage-title { display: flex; align-items: center; gap: 8px; }
+.gantt-stage-title h3 { color: var(--navy); font-size: 15px; }
+.gantt-stage-heading p { color: var(--text-3); font-size: 11px; margin: 0; }
+.gantt-grid-head { display: grid; grid-template-columns: 220px 1fr; padding: 0 0 9px; color: var(--text-3); font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.gantt-stage-project-row { display: grid; grid-template-columns: 220px minmax(180px, 1fr) 238px; align-items: center; gap: 12px; min-height: 42px; }
+.gantt-stage-project-name { color: var(--text-1); font-size: 11px; font-weight: 700; padding-left: 12px; }
+.gantt-track { position: relative; height: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.gantt-bar { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 999px; }
+.gantt-date-fields { display: flex; align-items: center; gap: 5px; color: var(--text-3); font-size: 10px; }
+.gantt-date-fields input { width: 106px; min-width: 0; padding: 6px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg); color: var(--text-1); font: inherit; }
+.gantt-date-fields input:focus { outline: 2px solid var(--navy-mid); outline-offset: 1px; }
+.gantt-date-fields input:hover { border-color: var(--navy-mid); }
+
 /* ════════════════════════════════
    LEFT SIDEBAR (To-Do List)
 ════════════════════════════════ */
@@ -513,6 +545,11 @@ body.guest-mode [data-auth-only] {
   .right-sidebar {
     grid-template-columns: 1fr; /* Stats & Activity stack */
   }
+
+  .gantt-save-note { width: 100%; margin-left: 0; }
+  .gantt-stage-project-row { grid-template-columns: 180px minmax(160px, 1fr) 224px; }
+  .gantt-grid-head { grid-template-columns: 180px 1fr; }
+  .gantt-months { grid-template-columns: 180px minmax(160px, 1fr) 224px; }
   
 }
 
