@@ -6,9 +6,10 @@
   <meta name="description" content="Log in to ORBITA, the open humanoid robotics project hub." />
   <title>ORBITA — Login</title>
   
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   
   <link rel="stylesheet" href="/static/login.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='design-refresh.css') }}" />
 </head>
 <body>
 
@@ -24,7 +25,7 @@
             <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/>
           </svg>
         </div>
-        <span class="brand-name">ORBITA</span>
+        <a class="brand-name" href="/">ORBITA</a>
       </header>
 
       <h2 id="brand-headline" class="login-headline">
@@ -100,6 +101,7 @@
 
   </main>
 
+  <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
   <script src="/static/main.js"></script>
 </body>
 </html>

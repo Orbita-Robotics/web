@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Orbita — Sign Up</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='signup.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='design-refresh.css') }}" />
 </head>
 <body>
 
@@ -98,12 +99,14 @@
       </form>
 
       <footer class="login-redirect-row">
-        Already have an account? <a href="/">Log in here</a>
+        Already have an account? <a href="/login">Log in here</a>
       </footer>
     </section>
 
   </main>
 
+  <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
   <script>
   (() => {
     const form        = document.getElementById("signupForm");
@@ -239,8 +242,8 @@
         const data = await res.json();
 
         if (res.ok) {
-          showBanner("Account created! Redirecting to login…", "success");
-          setTimeout(() => { window.location.href = "/"; }, 1500);
+          showBanner("Account created. A leader must approve it before you can access the document hub.", "success");
+          setTimeout(() => { window.location.href = "/login"; }, 2200);
         } else {
           showBanner(data.error || "Registration failed. Please try again.", "error");
           submitBtn.disabled    = false;

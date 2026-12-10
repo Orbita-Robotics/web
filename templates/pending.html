@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbita — Approval pending</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='design-refresh.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}" />
+</head>
+<body>
+  <header class="top-navbar">
+    <div class="nav-brand">
+      <a class="brand-name" href="/dashboard">ORBITA</a>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="tec-info"><strong>Humanoid Robotic Platform</strong></div>
+    </div>
+    <div class="user-actions">
+      <button class="user-profile-btn" id="navAvatarBtn" aria-label="User Profile" aria-expanded="false">
+        <span class="avatar">{{ (session.get('username', 'U')[:2]).upper() }}</span>
+      </button>
+      <div class="profile-panel" id="profilePanel" aria-hidden="true">
+        <div class="profile-panel-top">
+          <div class="profile-panel-avatar-lg">{{ (session.get('username', 'U')[:2]).upper() }}</div>
+          <div>
+            <p class="profile-panel-name">{{ session.get('username', 'User') }}</p>
+            <span class="profile-panel-role">Awaiting approval</span>
+          </div>
+        </div>
+        <div class="profile-panel-body">
+          <a class="profile-panel-link" href="/settings">Account settings</a>
+          <button class="profile-panel-logout" id="logoutBtn" type="button">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+
+  <main class="pending-layout">
+    <section class="pending-panel">
+      <p class="eyebrow">Access request received</p>
+      <h1>Approval pending</h1>
+      <p>Your account is waiting for a leader to approve access to the private project document hub.</p>
+      <div class="pending-actions">
+        <a class="settings-button" href="/settings">Account settings</a>
+        <a class="settings-secondary" href="/dashboard">Back to project overview</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

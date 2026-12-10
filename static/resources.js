@@ -296,13 +296,13 @@
 
       tooltip: {
         trigger: "item",
-        backgroundColor: "#1e293b",
-        borderColor: "#334155",
+        backgroundColor: "#0a0a0a",
+        borderColor: "#404040",
         borderWidth: 1,
         padding: [10, 14],
         textStyle: {
-          color: "#f1f5f9",
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
+          color: "#ffffff",
+          fontFamily: "'Poppins', sans-serif",
           fontSize: 13
         },
         formatter: params => {
@@ -311,11 +311,11 @@
           const idx = params.data.paperIndex || "";
           if (!papers.length) return params.name;
           if (papers.length === 1) {
-            return `<b style="color:#38bdf8">${esc(idx)}</b><br>${esc(papers[0].title)}`;
+            return `<b style="color:#ffffff">${esc(idx)}</b><br>${esc(papers[0].title)}`;
           }
           const lines = papers.slice(0, 6).map(p => `· ${esc(p.title)}`).join("<br>");
-          const more = papers.length > 6 ? `<br><i style="color:#64748b">…and ${papers.length - 6} more</i>` : "";
-          return `<b style="color:#7c3aed">${esc(idx)}</b> <span style="color:#64748b">(${papers.length} papers)</span><br>${lines}${more}`;
+          const more = papers.length > 6 ? `<br><i style="color:#a3a3a3">…and ${papers.length - 6} more</i>` : "";
+          return `<b style="color:#ffffff">${esc(idx)}</b> <span style="color:#a3a3a3">(${papers.length} papers)</span><br>${lines}${more}`;
         }
       },
 
@@ -366,20 +366,20 @@
             return `{midx|${idx}}\n${lines}${extra}`;
           },
           rich: {
-            root: { color: "#2b2b2b", fontWeight: "bold", fontSize: 15 },
-            idx:  { color: "#2b2b2b", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
-            midx: { color: "#2b2b2b", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
-            t:    { color: "#1e293b", fontSize: 12, fontFamily: "'Plus Jakarta Sans', sans-serif", lineHeight: 20 },
-            more: { color: "#64748b", fontSize: 11, fontStyle: "italic" }
+            root: { color: "#0a0a0a", fontWeight: "bold", fontSize: 15 },
+            idx:  { color: "#0a0a0a", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            midx: { color: "#0a0a0a", fontWeight: "bold", fontSize: 12, padding: [0, 4, 0, 0] },
+            t:    { color: "#262626", fontSize: 12, fontFamily: "'Poppins', sans-serif", lineHeight: 20 },
+            more: { color: "#737373", fontSize: 11, fontStyle: "italic" }
           }
         },
 
-        lineStyle: { color: "#d9d9d9", width: 1.5, curveness: 0.42 },
+        lineStyle: { color: "#a3a3a3", width: 1.5, curveness: 0.42 },
 
         emphasis: {
           focus: "descendant",
           label: { fontWeight: "bold" },
-          lineStyle: { color: "#93c5fd", width: 2 }
+          lineStyle: { color: "#171717", width: 2 }
         },
 
         animationDuration: 380,

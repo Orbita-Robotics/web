@@ -1,0 +1,213 @@
+.settings-layout,
+.pending-layout {
+  width: min(920px, calc(100% - 36px));
+  margin: 40px auto 72px;
+}
+
+.settings-header {
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: var(--navy-mid);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.settings-header h1,
+.pending-panel h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.settings-header > p:last-child,
+.pending-panel > p:not(.eyebrow) {
+  margin: 7px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.settings-panel,
+.pending-panel {
+  padding: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.settings-panel + .settings-panel {
+  margin-top: 16px;
+}
+
+.account-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.status-label {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.account-status strong {
+  color: #256d43;
+  font-size: 12px;
+}
+
+.account-status strong.status-pending {
+  color: #9a6700;
+}
+
+.settings-form {
+  max-width: 460px;
+  padding-top: 18px;
+}
+
+.settings-form h2,
+.leader-panel h2 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 17px;
+}
+
+.settings-form > p,
+.leader-panel > div > p:last-child {
+  margin: 5px 0 16px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settings-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 13px;
+}
+
+.settings-field span {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-field input {
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+}
+
+.settings-button,
+.settings-secondary {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid var(--navy-mid);
+  background: var(--navy-mid);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.settings-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.settings-secondary {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-1);
+}
+
+.settings-message {
+  min-height: 18px;
+  margin: 10px 0 0;
+  color: #256d43;
+  font-size: 12px;
+}
+
+.settings-message.is-error {
+  color: #b42318;
+}
+
+.leader-panel > div:first-child {
+  margin-bottom: 15px;
+}
+
+.approval-list {
+  display: grid;
+}
+
+.approval-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.approval-row strong {
+  color: var(--text-1);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.approval-empty {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.pending-layout {
+  max-width: 640px;
+  margin-top: 10vh;
+}
+
+.pending-panel h1 {
+  margin-top: 4px;
+}
+
+.pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@media (max-width: 560px) {
+  .settings-layout,
+  .pending-layout {
+    width: calc(100% - 24px);
+    margin-top: 24px;
+  }
+
+  .settings-panel,
+  .pending-panel {
+    padding: 16px;
+  }
+
+  .account-status {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
