@@ -3,15 +3,15 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ========================================================================
      THEME TOGGLE (runs on every page)
      ======================================================================== */
-  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  const themeToggleBtns = document.querySelectorAll("[data-theme-toggle]");
 
   const applyTheme = (isDark) => {
     document.body.classList.toggle("dark-mode", isDark);
-    if (themeToggleBtn) {
-      themeToggleBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
-      themeToggleBtn.textContent = isDark ? "☀" : "☾";
-      themeToggleBtn.title = isDark ? "Light mode" : "Dark mode";
-    }
+    themeToggleBtns.forEach((button) => {
+      button.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      button.title = isDark ? "Light mode" : "Dark mode";
+      if (button.id === "themeToggleBtn") button.textContent = isDark ? "☀" : "☾";
+    });
     localStorage.setItem("orbita-theme", isDark ? "dark" : "light");
   };
 
@@ -20,12 +20,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const initialDarkMode = savedTheme ? savedTheme === "dark" : prefersDarkMode;
   applyTheme(initialDarkMode);
 
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener("click", () => {
+  themeToggleBtns.forEach((button) => {
+    button.addEventListener("click", () => {
       const isDark = !document.body.classList.contains("dark-mode");
       applyTheme(isDark);
     });
-  }
+  });
 
   /* ========================================================================
      0. PROFILE PANEL & LOGOUT  (runs on every page)
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         await fetch("/api/logout", { method: "POST" });
       } catch (_) { /* ignore network errors — redirect anyway */ }
-      window.location.href = "/";
+      window.location.href = "/login";
     });
   }
 
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = await response.json();
 
         if (response.ok) {
-          window.location.href = "/dashboard"; 
+          window.location.href = data.is_approved ? "/dashboard" : "/pending";
         } else {
           alert(data.error || "Login failed. Please try again.");
           btn.innerText = "Log In";

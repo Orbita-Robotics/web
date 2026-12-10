@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbita — Account Settings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='design-refresh.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}" />
+</head>
+<body>
+  <header class="top-navbar">
+    <div class="nav-brand">
+      <a class="brand-name" href="/dashboard">ORBITA</a>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="tec-info"><strong>Humanoid Robotic Platform</strong></div>
+    </div>
+    <nav class="main-nav" aria-label="Main Navigation">
+      <ul>
+        <li><a href="/dashboard">Project Overview</a></li>
+        <li><a href="/documents">Document Hub</a></li>
+        <li><a href="/settings" class="active">Account Settings</a></li>
+      </ul>
+    </nav>
+    <div class="user-actions">
+      <button class="user-profile-btn" id="navAvatarBtn" aria-label="User Profile" aria-expanded="false">
+        <span class="avatar">{{ (session.get('username', 'U')[:2]).upper() }}</span>
+      </button>
+      <div class="profile-panel" id="profilePanel" aria-hidden="true">
+        <div class="profile-panel-top">
+          <div class="profile-panel-avatar-lg">{{ (session.get('username', 'U')[:2]).upper() }}</div>
+          <div>
+            <p class="profile-panel-name">{{ session.get('username', 'User') }}</p>
+            <span class="profile-panel-role">{{ session.get('role', 'Member') }}</span>
+          </div>
+        </div>
+        <div class="profile-panel-body">
+          <a class="profile-panel-link" href="/settings">Account settings</a>
+          <button class="profile-panel-logout" id="logoutBtn" type="button">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+
+  <main class="settings-layout">
+    <header class="settings-header">
+      <p class="eyebrow">Your account</p>
+      <h1>Account settings</h1>
+      <p>Update your username and check your access status.</p>
+    </header>
+
+    <section class="settings-panel">
+      <div class="account-status">
+        <span class="status-label">Access</span>
+        <strong id="accountStatus">Checking approval…</strong>
+      </div>
+
+      <form id="usernameForm" class="settings-form">
+        <h2>Change username</h2>
+        <p>Your username is also used to sign in. Your leader permissions stay attached to your account.</p>
+        <label class="settings-field">
+          <span>New username</span>
+          <input id="newUsername" name="username" type="text" maxlength="50" autocomplete="username" required />
+        </label>
+        <label class="settings-field">
+          <span>Current password</span>
+          <input id="currentPassword" name="current_password" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="settings-button" type="submit">Save username</button>
+        <p class="settings-message" id="settingsMessage" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="leaderPanel" class="settings-panel leader-panel" hidden>
+      <div>
+        <p class="eyebrow">Leader controls</p>
+        <h2>Account approvals</h2>
+        <p>Approve registration requests before they can view the private document hub.</p>
+      </div>
+      <div id="approvalList" class="approval-list" aria-live="polite"></div>
+      <p id="approvalMessage" class="settings-message" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+  <script src="{{ url_for('static', filename='settings.js') }}"></script>
+</body>
+</html>

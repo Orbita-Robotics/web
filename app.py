@@ -1,7 +1,10 @@
+import io
 import os
 import json
+import mimetypes
 import urllib.parse
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
+import uuid
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_file, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from supabase import create_client, Client
@@ -11,17 +14,34 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-# The secret key is used to cryptographically sign the browser cookies!
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "super-secret-default-key")
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
+if not app.secret_key:
+    raise RuntimeError("FLASK_SECRET_KEY must be configured in the environment.")
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 app.config['DOCUMENTS_FILE'] = os.path.join(app.root_path, 'project_documents.json')
+app.config['DOCUMENTS_BUCKET'] = 'project-documents'
+DOCUMENT_PROJECTS = {
+    'mechanics': 'Mechanics',
+    'electronics': 'Electronics',
+    'budget-humanoid-actuator': 'Budget Humanoid Actuator',
+    'software': 'Software',
+    'marketing': 'Marketing',
+    'xcuincle': 'Xcuincle',
+}
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+)
 
-# Initialize Supabase Client
-url: str = os.getenv("SUPABASE_URL")
-key: str = os.getenv("SUPABASE_KEY")
+# The publishable client is kept for the app's existing public project APIs.
+url = (os.getenv("SUPABASE_URL") or "").strip()
+key = (os.getenv("SUPABASE_KEY") or "").strip()
+if not url or not key:
+    raise RuntimeError("SUPABASE_URL and SUPABASE_KEY must be configured in the environment.")
 supabase: Client = create_client(url, key)
+supabase_admin = None
 
 
 def load_documents():
@@ -30,13 +50,91 @@ def load_documents():
     try:
         with open(app.config['DOCUMENTS_FILE'], 'r', encoding='utf-8') as fh:
             return json.load(fh)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("project_documents.json contains invalid JSON.") from exc
+
+
+def get_admin_client():
+    """Return the server-only Supabase client used for protected data."""
+    global supabase_admin
+    service_key = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
+    if not service_key:
+        raise RuntimeError("SUPABASE_SERVICE_ROLE_KEY must be configured for protected account and document features.")
+    if supabase_admin is None:
+        supabase_admin = create_client(url, service_key)
+    return supabase_admin
+
+
+def valid_username(value):
+    return (
+        isinstance(value, str)
+        and 1 <= len(value.strip()) <= 50
+        and not any(ord(character) < 32 or ord(character) == 127 for character in value)
+    )
+
+
+def current_account():
+    user_id = session.get('user_id')
+    if not user_id:
+        return None
+    response = get_admin_client().table('users')\
+        .select('id, username, role, is_approved, is_leader')\
+        .eq('id', user_id).limit(1).execute()
+    return response.data[0] if response.data else None
+
+
+def require_approved_account():
+    if session.get('guest') or not session.get('user_id'):
+        return jsonify({"error": "Sign in with an approved account to access this resource."}), 401
+    account = current_account()
+    if account is None:
+        session.clear()
+        return jsonify({"error": "Account not found. Please sign in again."}), 401
+    if not account.get('is_approved'):
+        return jsonify({"error": "Your account is awaiting leader approval."}), 403
+    return None
+
+
+def require_leader_account():
+    auth_error = require_approved_account()
+    if auth_error:
+        return auth_error
+    account = current_account()
+    if not account or not account.get('is_leader'):
+        return jsonify({"error": "Leader authorization is required."}), 403
+    return None
+
+
+def bootstrap_initial_leader():
+    """Create the first leader from private environment values, storing only a password hash."""
+    initial_password = os.getenv("LEADER_INITIAL_PASSWORD")
+    if not initial_password:
+        return
+
+    username = (os.getenv("LEADER_INITIAL_USERNAME") or "lead").strip()
+    if not valid_username(username):
+        raise RuntimeError("LEADER_INITIAL_USERNAME must contain 1 to 50 non-control characters.")
+
+    client = get_admin_client()
+    leaders = client.table('users').select('id').eq('is_leader', True).limit(1).execute()
+    if leaders.data:
+        return
+
+    users = client.table('users').select('id, username').execute().data
+    if any((user.get('username') or '').casefold() == username.casefold() for user in users):
+        raise RuntimeError("The initial leader username already belongs to an account; choose a different LEADER_INITIAL_USERNAME.")
+
+    try:
+        client.table('users').insert({
+            "username": username,
+            "password_hash": generate_password_hash(initial_password),
+            "role": "Leader",
+            "is_approved": True,
+            "is_leader": True,
+        }).execute()
     except Exception:
-        return []
-
-
-def save_documents(documents):
-    with open(app.config['DOCUMENTS_FILE'], 'w', encoding='utf-8') as fh:
-        json.dump(documents, fh, indent=2)
+        if not client.table('users').select('id').eq('is_leader', True).limit(1).execute().data:
+            raise
 
 
 def require_authenticated_user():
@@ -47,13 +145,108 @@ def require_authenticated_user():
         return jsonify({"error": "Authentication required"}), 401
     return None
 
+
+def document_json(row):
+    return {
+        "id": row.get('id'),
+        "title": row.get('title'),
+        "type": row.get('document_type') or 'other',
+        "project_id": row.get('project_id'),
+        "url": url_for('download_document', document_id=row['id']) if row.get('storage_path') else row.get('external_url'),
+        "filename": row.get('filename'),
+        "created_by": row.get('created_by_name') or 'Member',
+        "created_at": row.get('created_at'),
+        "can_delete": (
+            str(row.get('created_by_id') or '') == str(session.get('user_id') or '')
+            or bool(session.get('is_leader'))
+        ),
+    }
+
+
+def migrate_legacy_documents():
+    """Copy the existing local document index and files into private Supabase Storage once."""
+    legacy_documents = load_documents()
+    if not legacy_documents:
+        return
+
+    client = get_admin_client()
+    bucket = client.storage.from_(app.config['DOCUMENTS_BUCKET'])
+    existing_legacy_ids = {
+        str(row.get('legacy_id'))
+        for row in client.table('documents').select('legacy_id').execute().data
+        if row.get('legacy_id') is not None
+    }
+    for legacy in legacy_documents:
+        legacy_id = str(legacy.get('id', '')).strip()
+        if not legacy_id:
+            raise RuntimeError("A legacy document is missing its ID; repair project_documents.json before migration.")
+        if legacy_id in existing_legacy_ids:
+            continue
+
+        old_url = (legacy.get('url') or '').strip()
+        parsed = urllib.parse.urlparse(old_url)
+        filename = None
+        storage_path = None
+        external_url = old_url
+        content_type = None
+
+        if parsed.path.startswith('/uploads/'):
+            filename = secure_filename(os.path.basename(parsed.path))
+            local_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            if filename:
+                content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+            if filename and os.path.isfile(local_path):
+                storage_path = f"legacy/{uuid.uuid4().hex}/{filename}"
+                with open(local_path, 'rb') as uploaded_file:
+                    bucket.upload(storage_path, uploaded_file.read(), {
+                        "content-type": content_type,
+                        "upsert": "false",
+                    })
+            else:
+                app.logger.warning("Legacy document %s references a missing local upload.", legacy_id)
+            external_url = None
+        elif parsed.scheme not in {'http', 'https'} or not parsed.netloc:
+            raise RuntimeError(f"Legacy document {legacy_id} has an invalid URL.")
+
+        try:
+            migrated = client.table('documents').upsert({
+                "legacy_id": legacy_id,
+                "title": (legacy.get('title') or 'Untitled document')[:200],
+                "external_url": external_url,
+                "storage_path": storage_path,
+                "filename": filename,
+                "content_type": content_type,
+                "document_type": legacy.get('type') or 'other',
+                "project_id": str(legacy.get('project_id') or '') or None,
+                "created_by_id": None,
+                "created_by_name": legacy.get('created_by') or 'Member',
+            }, on_conflict='legacy_id', ignore_duplicates=True).execute()
+        except Exception:
+            if storage_path:
+                bucket.remove([storage_path])
+            raise
+        if not migrated.data and storage_path:
+            bucket.remove([storage_path])
+        existing_legacy_ids.add(legacy_id)
+
+
+bootstrap_initial_leader()
+
 # --- ROUTES ---
 
 @app.route('/')
+def route_home():
+    if 'user_id' in session and not session.get('is_approved'):
+        return redirect(url_for('route_pending'))
+    return render_template('landing.html')
+
+
+@app.route('/login')
 def route_login():
     # If user is already logged in (cookie exists), send to dashboard
     if 'user_id' in session:
-        return redirect(url_for('route_dashboard'))
+        destination = 'route_pending' if not session.get('is_approved') else 'route_dashboard'
+        return redirect(url_for(destination))
     return render_template('login.html')
 
 
@@ -67,23 +260,26 @@ def route_guest():
 
 @app.route('/dashboard')
 def route_dashboard():
-    # Open project hub for public browsing; users can sign in for account access.
-    return render_template('index.html')
+    # Keep the old URL working while using the public project overview as the home.
+    if 'user_id' in session and not session.get('is_approved'):
+        return redirect(url_for('route_pending'))
+    return render_template('landing.html')
 
 
 # --- API ENDPOINTS (POST methods for sensitive data) ---
 
 @app.route('/api/login', methods=['POST'])
 def api_login():
-    data = request.get_json()
-    username = data.get('username')
+    data = request.get_json(silent=True) or {}
+    username_value = data.get('username')
+    username = username_value.strip() if isinstance(username_value, str) else ''
     password = data.get('password')
 
-    if not username or not password:
+    if not username or not isinstance(password, str) or not password:
         return jsonify({"error": "Missing credentials"}), 400
 
     # 1. Fetch user from Supabase
-    response = supabase.table('users').select('*').eq('username', username).execute()
+    response = get_admin_client().table('users').select('*').eq('username', username).execute()
     users = response.data
 
     if len(users) == 0:
@@ -94,11 +290,16 @@ def api_login():
     # 2. Check Hash & Salt (Werkzeug handles the salt automatically)
     if check_password_hash(user['password_hash'], password):
         # 3. Success! Set secure HTTP-only cookie
-        session.pop('guest', None)
+        session.clear()
         session['user_id'] = user['id']
         session['username'] = user['username']
-        session['role'] = user.get('role', 'Member')
-        return jsonify({"message": "Login successful"}), 200
+        session['is_approved'] = bool(user.get('is_approved'))
+        session['is_leader'] = bool(user.get('is_leader'))
+        session['role'] = 'Leader' if user.get('is_leader') else user.get('role', 'Member')
+        return jsonify({
+            "message": "Login successful",
+            "is_approved": session['is_approved'],
+        }), 200
     else:
         return jsonify({"error": "Invalid username or password"}), 401
 
@@ -149,24 +350,26 @@ def api_update_task(task_id):
 def route_signup():
     # If already authenticated, redirect straight to the system core dashboard
     if 'user_id' in session:
-        return redirect(url_for('route_dashboard'))
+        destination = 'route_pending' if not session.get('is_approved') else 'route_dashboard'
+        return redirect(url_for(destination))
     return render_template('signup.html')
 
 
 @app.route('/api/signup', methods=['POST'])
 def api_signup():
     try:
-        data = request.get_json()
-        username = data.get('username')
-        role = data.get('role', 'engineer')
+        data = request.get_json(silent=True) or {}
+        username_value = data.get('username')
+        username = username_value.strip() if isinstance(username_value, str) else ''
         password = data.get('password')
 
-        if not username or not password:
+        if not valid_username(username) or not isinstance(password, str) or not password:
             return jsonify({"error": "Missing registration details"}), 400
 
         # 1. Check if the user identity already exists in Supabase
-        check_user = supabase.table('users').select('id').eq('username', username).execute()
-        if len(check_user.data) > 0:
+        client = get_admin_client()
+        existing_users = client.table('users').select('id, username').execute().data
+        if any((user.get('username') or '').casefold() == username.casefold() for user in existing_users):
             return jsonify({"error": "Username is already registered inside the Hub"}), 409
 
         # 2. Automatically cryptographically salt and hash the plaintext password
@@ -176,12 +379,14 @@ def api_signup():
         new_user = {
             "username": username,
             "password_hash": hashed_pass,
-            "role": role
+            "role": "Member",
+            "is_approved": False,
+            "is_leader": False,
         }\
         
         
-        supabase.table('users').insert(new_user).execute()
-        return jsonify({"message": "User registered successfully"}), 201
+        client.table('users').insert(new_user).execute()
+        return jsonify({"message": "Account created and is awaiting leader approval."}), 201
 
     except Exception as e:
         # This prints the EXACT error to your Python terminal console logs
@@ -345,114 +550,295 @@ def get_all_active_users():
 def route_visualizer():
     return render_template('visualizer.html')
 
+@app.route('/settings')
+def route_settings():
+    if not session.get('user_id') or session.get('guest'):
+        return redirect(url_for('route_login'))
+    return render_template('settings.html')
+
+@app.route('/pending')
+def route_pending():
+    if not session.get('user_id') or session.get('guest'):
+        return redirect(url_for('route_login'))
+    account = current_account()
+    if account is None:
+        session.clear()
+        return redirect(url_for('route_login'))
+    if account.get('is_approved'):
+        session['is_approved'] = True
+        return redirect(url_for('route_dashboard'))
+    return render_template('pending.html')
+
 
 @app.route('/documents')
 def route_documents():
+    if not session.get('user_id') or session.get('guest'):
+        return redirect(url_for('route_login'))
+    account = current_account()
+    if account is None:
+        session.clear()
+        return redirect(url_for('route_login'))
+    if not account.get('is_approved'):
+        return render_template('pending.html'), 403
     return render_template('documents.html')
+
+@app.route('/api/me', methods=['GET'])
+def get_current_user():
+    if not session.get('user_id') or session.get('guest'):
+        return jsonify({"error": "Authentication required"}), 401
+    account = current_account()
+    if account is None:
+        session.clear()
+        return jsonify({"error": "Account not found"}), 401
+    return jsonify({
+        "id": account['id'],
+        "username": account['username'],
+        "is_approved": bool(account.get('is_approved')),
+        "is_leader": bool(account.get('is_leader')),
+    }), 200
+
+@app.route('/api/me/username', methods=['PUT'])
+def update_username():
+    if not session.get('user_id') or session.get('guest'):
+        return jsonify({"error": "Authentication required"}), 401
+
+    data = request.get_json(silent=True) or {}
+    username_value = data.get('username')
+    if not isinstance(username_value, str):
+        return jsonify({"error": "Enter a valid username."}), 400
+    username = username_value.strip()
+    current_password = data.get('current_password')
+    if not valid_username(username):
+        return jsonify({"error": "Username must be between 1 and 50 characters."}), 400
+    if not isinstance(current_password, str) or not current_password:
+        return jsonify({"error": "Enter your current password to confirm this change."}), 400
+
+    client = get_admin_client()
+    response = client.table('users').select('id, username, password_hash')\
+        .eq('id', session['user_id']).limit(1).execute()
+    if not response.data:
+        session.clear()
+        return jsonify({"error": "Account not found"}), 401
+    user = response.data[0]
+    if not check_password_hash(user['password_hash'], current_password):
+        return jsonify({"error": "Current password is incorrect."}), 403
+
+    users = client.table('users').select('id, username').execute().data
+    if any(
+        str(other['id']) != str(user['id'])
+        and (other.get('username') or '').casefold() == username.casefold()
+        for other in users
+    ):
+        return jsonify({"error": "That username is already in use."}), 409
+
+    updated = client.table('users').update({"username": username}).eq('id', user['id']).execute()
+    if not updated.data:
+        return jsonify({"error": "Could not update username."}), 500
+    session['username'] = username
+    return jsonify({"message": "Username updated.", "username": username}), 200
+
+@app.route('/api/admin/users', methods=['GET'])
+def list_users_for_leader():
+    auth_error = require_leader_account()
+    if auth_error:
+        return auth_error
+    response = get_admin_client().table('users')\
+        .select('id, username, role, is_approved, is_leader')\
+        .order('username').execute()
+    return jsonify(response.data), 200
+
+@app.route('/api/admin/users/<user_id>/approve', methods=['POST'])
+def approve_user(user_id):
+    auth_error = require_leader_account()
+    if auth_error:
+        return auth_error
+    client = get_admin_client()
+    target = client.table('users').select('id, is_leader').eq('id', user_id).limit(1).execute()
+    if not target.data:
+        return jsonify({"error": "Account not found."}), 404
+    if target.data[0].get('is_leader'):
+        return jsonify({"error": "Leader accounts are already authorized."}), 409
+    updated = client.table('users').update({"is_approved": True}).eq('id', user_id).execute()
+    if not updated.data:
+        return jsonify({"error": "Could not approve this account."}), 500
+    return jsonify({"message": "Account approved."}), 200
 
 
 @app.route('/api/documents', methods=['GET'])
 def api_documents_get():
-    return jsonify(load_documents()), 200
+    auth_error = require_approved_account()
+    if auth_error:
+        return auth_error
+    try:
+        migrate_legacy_documents()
+        response = get_admin_client().table('documents').select(
+            'id, title, document_type, project_id, external_url, storage_path, filename, created_by_id, created_by_name, created_at'
+        ).order('created_at', desc=True).execute()
+        result = jsonify([document_json(row) for row in response.data])
+        result.headers['Cache-Control'] = 'private, no-store'
+        return result, 200
+    except Exception:
+        app.logger.exception("Unable to load private project documents.")
+        return jsonify({"error": "Document hub is not configured. Check the Supabase migration and server credentials."}), 500
 
 
 @app.route('/api/documents', methods=['POST'])
 def api_documents_post():
-    auth_error = require_authenticated_user()
+    auth_error = require_approved_account()
     if auth_error:
         return auth_error
 
-    if request.mimetype == 'multipart/form-data' or 'file' in request.files:
-        title = (request.form.get('title') or '').strip()
-        url = (request.form.get('url') or '').strip()
-        project_id = (request.form.get('project_id') or '').strip()
-        doc_type = (request.form.get('type') or 'file').strip()
-        uploaded = request.files.get('file')
+    account = current_account()
+    if not account or not account.get('is_approved'):
+        return jsonify({"error": "An approved account is required."}), 403
 
-        if not title:
-            return jsonify({"error": "Title is required"}), 400
+    storage_path = None
+    try:
+        if request.mimetype == 'multipart/form-data' or 'file' in request.files:
+            title = (request.form.get('title') or '').strip()
+            external_url = (request.form.get('url') or '').strip()
+            project_id = (request.form.get('project_id') or '').strip() or None
+            document_type = (request.form.get('type') or 'other').strip()
+            uploaded = request.files.get('file')
+        else:
+            data = request.get_json(silent=True) or {}
+            title_value = data.get('title')
+            url_value = data.get('url')
+            project_value = data.get('project_id')
+            type_value = data.get('type')
+            title = title_value.strip() if isinstance(title_value, str) else ''
+            external_url = url_value.strip() if isinstance(url_value, str) else ''
+            project_id = str(project_value).strip() if project_value is not None else None
+            project_id = project_id or None
+            document_type = type_value.strip() if isinstance(type_value, str) else 'link'
+            uploaded = None
 
+        if not title or len(title) > 200:
+            return jsonify({"error": "Title must be between 1 and 200 characters."}), 400
+        if document_type not in {'pdf', 'document', 'spreadsheet', 'presentation', 'other', 'link'}:
+            return jsonify({"error": "Choose a supported document type."}), 400
+        if project_id not in DOCUMENT_PROJECTS:
+            return jsonify({"error": "Choose one of the listed projects."}), 400
+
+        filename = None
+        content_type = None
         if uploaded and uploaded.filename:
             filename = secure_filename(uploaded.filename)
-            base_name, extension = os.path.splitext(filename)
-            candidate = filename
-            counter = 1
-            while os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], candidate)):
-                candidate = f"{base_name}_{counter}{extension}"
-                counter += 1
+            extension = os.path.splitext(filename)[1].lower()
+            allowed_extensions = {
+                '.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt',
+                '.xls', '.xlsx', '.ods', '.csv', '.ppt', '.pptx', '.odp',
+            }
+            if not filename or extension not in allowed_extensions:
+                return jsonify({"error": "Upload a PDF, Word, Excel, PowerPoint, OpenDocument, CSV, or text file."}), 400
+            file_bytes = uploaded.read()
+            if not file_bytes:
+                return jsonify({"error": "The selected file is empty."}), 400
+            content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+            storage_path = f"{uuid.uuid4().hex}/{filename}"
+            get_admin_client().storage.from_(app.config['DOCUMENTS_BUCKET']).upload(
+                storage_path,
+                file_bytes,
+                {"content-type": content_type, "upsert": "false"},
+            )
+            external_url = None
+        elif external_url:
+            parsed_url = urllib.parse.urlparse(external_url)
+            if parsed_url.scheme != 'https' or not parsed_url.netloc:
+                return jsonify({"error": "Use a valid HTTPS link to the document."}), 400
+        else:
+            return jsonify({"error": "Provide a document link or upload a file."}), 400
 
-            upload_path = os.path.join(app.config['UPLOAD_FOLDER'], candidate)
-            uploaded.save(upload_path)
-            url = url_for('download_step_file', filename=candidate, _external=True)
-        elif not url:
-            return jsonify({"error": "A file or document URL is required"}), 400
-
-    else:
-        data = request.get_json() or {}
-        title = (data.get('title') or '').strip()
-        url = (data.get('url') or '').strip()
-        project_id = (data.get('project_id') or '').strip()
-        doc_type = (data.get('type') or 'file').strip()
-
-        if not title or not url:
-            return jsonify({"error": "Title and valid URL are required"}), 400
-
-    documents = load_documents()
-    item = {
-        "id": len(documents) + 1,
-        "title": title,
-        "url": url,
-        "type": doc_type or 'file',
-        "project_id": project_id,
-        "created_by": session.get('username', 'guest')
-    }
-    documents.insert(0, item)
-    save_documents(documents)
-    return jsonify(item), 201
+        payload = {
+            "title": title,
+            "external_url": external_url,
+            "storage_path": storage_path,
+            "filename": filename,
+            "content_type": content_type,
+            "document_type": document_type,
+            "project_id": project_id,
+            "created_by_id": str(account['id']),
+            "created_by_name": account['username'],
+        }
+        try:
+            result = get_admin_client().table('documents').insert(payload).execute()
+        except Exception:
+            if storage_path:
+                get_admin_client().storage.from_(app.config['DOCUMENTS_BUCKET']).remove([storage_path])
+            raise
+        if not result.data:
+            raise RuntimeError("Supabase did not return the saved document.")
+        return jsonify(document_json(result.data[0])), 201
+    except Exception:
+        app.logger.exception("Unable to save private project document.")
+        return jsonify({"error": "Could not save the document. Check the Supabase setup and try again."}), 500
 
 
-@app.route('/api/documents/<int:document_id>', methods=['DELETE'])
+@app.route('/api/documents/<document_id>', methods=['DELETE'])
 def api_documents_delete(document_id):
-    auth_error = require_authenticated_user()
+    auth_error = require_approved_account()
     if auth_error:
         return auth_error
-    documents = load_documents()
-    original_count = len(documents)
-    filtered = []
-    deleted_file = None
+    try:
+        client = get_admin_client()
+        response = client.table('documents').select(
+            'id, storage_path, created_by_id'
+        ).eq('id', document_id).limit(1).execute()
+        if not response.data:
+            return jsonify({"error": "Document not found."}), 404
+        doc = response.data[0]
+        account = current_account()
+        if str(doc.get('created_by_id') or '') != str(account['id']) and not account.get('is_leader'):
+            return jsonify({"error": "Only the uploader or a leader can delete this document."}), 403
+        if doc.get('storage_path'):
+            client.storage.from_(app.config['DOCUMENTS_BUCKET']).remove([doc['storage_path']])
+        client.table('documents').delete().eq('id', document_id).execute()
+        return jsonify({"message": "Document deleted."}), 200
+    except Exception:
+        app.logger.exception("Unable to delete private project document.")
+        return jsonify({"error": "Could not delete the document."}), 500
 
-    for doc in documents:
-        if doc.get('id') == document_id:
-            deleted_file = doc.get('url')
-            continue
-        filtered.append(doc)
 
-    if len(filtered) == original_count:
-        return jsonify({"error": "Document not found"}), 404
-
-    if deleted_file:
-        try:
-            parsed = urllib.parse.urlparse(deleted_file)
-            filename = os.path.basename(parsed.path) if parsed.path else os.path.basename(deleted_file)
-            if filename and filename not in {'.', ''}:
-                file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-        except Exception:
-            pass
-
-    save_documents(filtered)
-    return jsonify({"message": "Document deleted"}), 200
+@app.route('/api/documents/<document_id>/file', methods=['GET'])
+def download_document(document_id):
+    auth_error = require_approved_account()
+    if auth_error:
+        return auth_error
+    try:
+        client = get_admin_client()
+        response = client.table('documents').select(
+            'storage_path, filename, content_type'
+        ).eq('id', document_id).limit(1).execute()
+        if not response.data or not response.data[0].get('storage_path'):
+            return jsonify({"error": "Document file not found."}), 404
+        doc = response.data[0]
+        file_bytes = client.storage.from_(app.config['DOCUMENTS_BUCKET']).download(doc['storage_path'])
+        content_type = doc.get('content_type') or 'application/octet-stream'
+        response = send_file(
+            io.BytesIO(file_bytes),
+            mimetype=content_type,
+            as_attachment=content_type != 'application/pdf',
+            download_name=doc.get('filename') or 'document',
+        )
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
+    except Exception:
+        app.logger.exception("Unable to download private project document.")
+        return jsonify({"error": "Could not download the document."}), 500
 
 
 @app.route('/uploads/<filename>')
 def download_step_file(filename):
+    auth_error = require_approved_account()
+    if auth_error:
+        return auth_error
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
 
 
 @app.route('/api/visualizer/upload', methods=['POST'])
 def upload_step_file():
-    auth_error = require_authenticated_user()
+    auth_error = require_approved_account()
     if auth_error:
         return auth_error
     if 'file' not in request.files:
@@ -479,6 +865,9 @@ def upload_step_file():
 
 @app.route('/api/visualizer/files', methods=['GET'])
 def list_step_files():
+    auth_error = require_approved_account()
+    if auth_error:
+        return auth_error
     files = []
     for name in sorted(os.listdir(app.config['UPLOAD_FOLDER'])):
         full_path = os.path.join(app.config['UPLOAD_FOLDER'], name)
